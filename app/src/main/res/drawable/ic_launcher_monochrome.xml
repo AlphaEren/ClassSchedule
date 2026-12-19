@@ -1,17 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 主题图标（Android 13+）用的单色版本：只留 3×3 格子，由系统着色。 -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <path android:fillColor="#FFFFFF" android:pathData="M31,29h12v13h-12z" />
-    <path android:fillColor="#FFFFFF" android:pathData="M48,29h12v13h-12z" />
-    <path android:fillColor="#FFFFFF" android:pathData="M65,29h12v13h-12z" />
-    <path android:fillColor="#FFFFFF" android:pathData="M31,47h12v13h-12z" />
-    <path android:fillColor="#FFFFFF" android:pathData="M48,47h12v13h-12z" />
-    <path android:fillColor="#FFFFFF" android:pathData="M65,47h12v13h-12z" />
-    <path android:fillColor="#FFFFFF" android:pathData="M31,65h12v13h-12z" />
-    <path android:fillColor="#FFFFFF" android:pathData="M48,65h12v13h-12z" />
-    <path android:fillColor="#FFFFFF" android:pathData="M65,65h12v13h-12z" />
+    <!-- 主题图标（Android 13+）：线框课表卡片 + 时钟角标，由系统统一着色 -->
+    <group android:rotation="-6" android:pivotX="54" android:pivotY="54">
+        <path android:strokeColor="#FFFFFF" android:strokeWidth="3" android:fillColor="#00000000" android:pathData="M37.00,26.00 H71.00 A9.00,9.00 0 0 1 80.00,35.00 V73.00 A9.00,9.00 0 0 1 71.00,82.00 H37.00 A9.00,9.00 0 0 1 28.00,73.00 V35.00 A9.00,9.00 0 0 1 37.00,26.00 Z" />
+        <path android:fillColor="#FFFFFF" android:pathData="M35.25,33.00 H46.75 A2.25,2.25 0 0 1 49.00,35.25 V35.25 A2.25,2.25 0 0 1 46.75,37.50 H35.25 A2.25,2.25 0 0 1 33.00,35.25 V35.25 A2.25,2.25 0 0 1 35.25,33.00 Z" />
+        <path android:fillColor="#FFFFFF" android:pathData="M56.25,33.00 H63.75 A2.25,2.25 0 0 1 66.00,35.25 V35.25 A2.25,2.25 0 0 1 63.75,37.50 H56.25 A2.25,2.25 0 0 1 54.00,35.25 V35.25 A2.25,2.25 0 0 1 56.25,33.00 Z" />
+        <path android:fillColor="#FFFFFF" android:pathData="M50.60,41.00 H57.40 A2.60,2.60 0 0 1 60.00,43.60 V48.40 A2.60,2.60 0 0 1 57.40,51.00 H50.60 A2.60,2.60 0 0 1 48.00,48.40 V43.60 A2.60,2.60 0 0 1 50.60,41.00 Z" />
+        <path android:fillColor="#FFFFFF" android:pathData="M65.60,41.00 H72.40 A2.60,2.60 0 0 1 75.00,43.60 V48.40 A2.60,2.60 0 0 1 72.40,51.00 H65.60 A2.60,2.60 0 0 1 63.00,48.40 V43.60 A2.60,2.60 0 0 1 65.60,41.00 Z" />
+        <path android:fillColor="#FFFFFF" android:pathData="M35.60,53.50 H42.40 A2.60,2.60 0 0 1 45.00,56.10 V60.90 A2.60,2.60 0 0 1 42.40,63.50 H35.60 A2.60,2.60 0 0 1 33.00,60.90 V56.10 A2.60,2.60 0 0 1 35.60,53.50 Z" />
+        <path android:fillColor="#FFFFFF" android:pathData="M50.60,53.50 H57.40 A2.60,2.60 0 0 1 60.00,56.10 V60.90 A2.60,2.60 0 0 1 57.40,63.50 H50.60 A2.60,2.60 0 0 1 48.00,60.90 V56.10 A2.60,2.60 0 0 1 50.60,53.50 Z" />
+        <path android:fillColor="#FFFFFF" android:pathData="M65.60,53.50 H72.40 A2.60,2.60 0 0 1 75.00,56.10 V60.90 A2.60,2.60 0 0 1 72.40,63.50 H65.60 A2.60,2.60 0 0 1 63.00,60.90 V56.10 A2.60,2.60 0 0 1 65.60,53.50 Z" />
+        <path android:fillColor="#FFFFFF" android:pathData="M35.60,66.00 H42.40 A2.60,2.60 0 0 1 45.00,68.60 V73.40 A2.60,2.60 0 0 1 42.40,76.00 H35.60 A2.60,2.60 0 0 1 33.00,73.40 V68.60 A2.60,2.60 0 0 1 35.60,66.00 Z" />
+        <path android:fillColor="#FFFFFF" android:pathData="M50.60,66.00 H57.40 A2.60,2.60 0 0 1 60.00,68.60 V73.40 A2.60,2.60 0 0 1 57.40,76.00 H50.60 A2.60,2.60 0 0 1 48.00,73.40 V68.60 A2.60,2.60 0 0 1 50.60,66.00 Z" />
+        <path android:fillColor="#FFFFFF" android:pathData="M65.60,66.00 H72.40 A2.60,2.60 0 0 1 75.00,68.60 V73.40 A2.60,2.60 0 0 1 72.40,76.00 H65.60 A2.60,2.60 0 0 1 63.00,73.40 V68.60 A2.60,2.60 0 0 1 65.60,66.00 Z" />
+        <path android:strokeColor="#FFFFFF" android:strokeWidth="2.4" android:fillColor="#00000000" android:pathData="M60.20,32.00 A8.80,8.80 0 1 0 77.80,32.00 A8.80,8.80 0 1 0 60.20,32.00 Z" />
+        <path android:strokeColor="#FFFFFF" android:strokeWidth="2.0" android:strokeLineCap="round" android:pathData="M69.00,32.00 V27.00 M69.00,32.00 L72.90,33.80" />
+    </group>
 </vector>

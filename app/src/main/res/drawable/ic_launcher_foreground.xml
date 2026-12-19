@@ -1,23 +1,48 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 课表图标：白色卡片 + 3×3 彩色格子，一眼看出是「课表」。 -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M34,22h40a10,10 0 0 1 10,10v44a10,10 0 0 1 -10,10h-40a10,10 0 0 1 -10,-10v-44a10,10 0 0 1 10,-10z" />
-
-    <path android:fillColor="#EF6C6C" android:pathData="M31,29h12v13h-12z" />
-    <path android:fillColor="#DCE4F0" android:pathData="M48,29h12v13h-12z" />
-    <path android:fillColor="#DCE4F0" android:pathData="M65,29h12v13h-12z" />
-
-    <path android:fillColor="#5B8DEF" android:pathData="M31,47h12v13h-12z" />
-    <path android:fillColor="#F2A03D" android:pathData="M48,47h12v13h-12z" />
-    <path android:fillColor="#DCE4F0" android:pathData="M65,47h12v13h-12z" />
-
-    <path android:fillColor="#DCE4F0" android:pathData="M31,65h12v13h-12z" />
-    <path android:fillColor="#57BB8A" android:pathData="M48,65h12v13h-12z" />
-    <path android:fillColor="#9B6BDF" android:pathData="M65,65h12v13h-12z" />
+    <!-- 课表图标：略带倾斜的白色课表卡片，彩色格子 + 右上角时钟角标 -->
+    <group android:rotation="-6" android:pivotX="54" android:pivotY="54">
+        <path android:fillColor="#33000000" android:pathData="M38.50,28.20 H72.50 A9.00,9.00 0 0 1 81.50,37.20 V75.20 A9.00,9.00 0 0 1 72.50,84.20 H38.50 A9.00,9.00 0 0 1 29.50,75.20 V37.20 A9.00,9.00 0 0 1 38.50,28.20 Z" />
+        <path android:pathData="M37.00,26.00 H71.00 A9.00,9.00 0 0 1 80.00,35.00 V73.00 A9.00,9.00 0 0 1 71.00,82.00 H37.00 A9.00,9.00 0 0 1 28.00,73.00 V35.00 A9.00,9.00 0 0 1 37.00,26.00 Z">
+            <aapt:attr name="android:fillColor">
+                <gradient android:type="linear" android:startX="54" android:startY="30" android:endX="54" android:endY="78">
+                    <item android:offset="0" android:color="#FFFFFF" />
+                    <item android:offset="1" android:color="#F3F5FF" />
+                </gradient>
+            </aapt:attr>
+        </path>
+        <path android:pathData="M35.25,33.00 H46.75 A2.25,2.25 0 0 1 49.00,35.25 V35.25 A2.25,2.25 0 0 1 46.75,37.50 H35.25 A2.25,2.25 0 0 1 33.00,35.25 V35.25 A2.25,2.25 0 0 1 35.25,33.00 Z">
+            <aapt:attr name="android:fillColor">
+                <gradient android:type="linear" android:startX="33" android:startY="35" android:endX="49" android:endY="35">
+                    <item android:offset="0" android:color="#FF8A5B" />
+                    <item android:offset="1" android:color="#FF6B81" />
+                </gradient>
+            </aapt:attr>
+        </path>
+        <path android:fillColor="#E4E7F2" android:pathData="M56.25,33.00 H63.75 A2.25,2.25 0 0 1 66.00,35.25 V35.25 A2.25,2.25 0 0 1 63.75,37.50 H56.25 A2.25,2.25 0 0 1 54.00,35.25 V35.25 A2.25,2.25 0 0 1 56.25,33.00 Z" />
+        <path android:fillColor="#7A5CFF" android:pathData="M35.60,41.00 H42.40 A2.60,2.60 0 0 1 45.00,43.60 V48.40 A2.60,2.60 0 0 1 42.40,51.00 H35.60 A2.60,2.60 0 0 1 33.00,48.40 V43.60 A2.60,2.60 0 0 1 35.60,41.00 Z" />
+        <path android:fillColor="#E7EAF5" android:pathData="M50.60,41.00 H57.40 A2.60,2.60 0 0 1 60.00,43.60 V48.40 A2.60,2.60 0 0 1 57.40,51.00 H50.60 A2.60,2.60 0 0 1 48.00,48.40 V43.60 A2.60,2.60 0 0 1 50.60,41.00 Z" />
+        <path android:fillColor="#3DA5FF" android:pathData="M65.60,41.00 H72.40 A2.60,2.60 0 0 1 75.00,43.60 V48.40 A2.60,2.60 0 0 1 72.40,51.00 H65.60 A2.60,2.60 0 0 1 63.00,48.40 V43.60 A2.60,2.60 0 0 1 65.60,41.00 Z" />
+        <path android:fillColor="#FF9F43" android:pathData="M35.60,53.50 H42.40 A2.60,2.60 0 0 1 45.00,56.10 V60.90 A2.60,2.60 0 0 1 42.40,63.50 H35.60 A2.60,2.60 0 0 1 33.00,60.90 V56.10 A2.60,2.60 0 0 1 35.60,53.50 Z" />
+        <path android:fillColor="#FF6B8B" android:pathData="M50.60,53.50 H57.40 A2.60,2.60 0 0 1 60.00,56.10 V60.90 A2.60,2.60 0 0 1 57.40,63.50 H50.60 A2.60,2.60 0 0 1 48.00,60.90 V56.10 A2.60,2.60 0 0 1 50.60,53.50 Z" />
+        <path android:fillColor="#22C1A8" android:pathData="M65.60,53.50 H72.40 A2.60,2.60 0 0 1 75.00,56.10 V60.90 A2.60,2.60 0 0 1 72.40,63.50 H65.60 A2.60,2.60 0 0 1 63.00,60.90 V56.10 A2.60,2.60 0 0 1 65.60,53.50 Z" />
+        <path android:fillColor="#E7EAF5" android:pathData="M35.60,66.00 H42.40 A2.60,2.60 0 0 1 45.00,68.60 V73.40 A2.60,2.60 0 0 1 42.40,76.00 H35.60 A2.60,2.60 0 0 1 33.00,73.40 V68.60 A2.60,2.60 0 0 1 35.60,66.00 Z" />
+        <path android:fillColor="#55C66B" android:pathData="M50.60,66.00 H57.40 A2.60,2.60 0 0 1 60.00,68.60 V73.40 A2.60,2.60 0 0 1 57.40,76.00 H50.60 A2.60,2.60 0 0 1 48.00,73.40 V68.60 A2.60,2.60 0 0 1 50.60,66.00 Z" />
+        <path android:fillColor="#FFB23E" android:pathData="M65.60,66.00 H72.40 A2.60,2.60 0 0 1 75.00,68.60 V73.40 A2.60,2.60 0 0 1 72.40,76.00 H65.60 A2.60,2.60 0 0 1 63.00,73.40 V68.60 A2.60,2.60 0 0 1 65.60,66.00 Z" />
+        <path android:strokeColor="#FFFFFF" android:strokeWidth="2.4" android:fillColor="#00000000" android:pathData="M60.20,32.00 A8.80,8.80 0 1 0 77.80,32.00 A8.80,8.80 0 1 0 60.20,32.00 Z" />
+        <path android:pathData="M60.20,32.00 A8.80,8.80 0 1 0 77.80,32.00 A8.80,8.80 0 1 0 60.20,32.00 Z">
+            <aapt:attr name="android:fillColor">
+                <gradient android:type="linear" android:startX="60.2" android:startY="23.2" android:endX="77.8" android:endY="40.8">
+                    <item android:offset="0" android:color="#FFB23E" />
+                    <item android:offset="1" android:color="#FF7A59" />
+                </gradient>
+            </aapt:attr>
+        </path>
+        <path android:strokeColor="#FFFFFF" android:strokeWidth="2.0" android:strokeLineCap="round" android:pathData="M69.00,32.00 V27.00 M69.00,32.00 L72.90,33.80" />
+    </group>
 </vector>
