@@ -9,7 +9,12 @@ import com.lorat.classschedule.data.model.Timetable
 import com.lorat.classschedule.data.model.TimetableStore
 import com.lorat.classschedule.data.model.defaultSectionTimes
 import com.lorat.classschedule.widget.TodayWidgetProvider
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -53,6 +58,10 @@ class ScheduleRepository(context: Context) {
 
     /** 备注会频繁连写（切范围时先存旧范围），串行化避免两次写互相覆盖。 */
     private val noteLock = Mutex()
+
+    /** 外观滑块会连续回调：先更新内存，稍后合并写盘并刷新小部件，避免拖动掉帧。 */
+    private val appearanceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private var appearanceSaveJob: Job? = null
 
     private fun loadStore(): TimetableStore {
         val decoded = runCatching {
@@ -105,6 +114,7 @@ class ScheduleRepository(context: Context) {
     }
 
     private fun commit(value: TimetableStore) {
+        appearanceSaveJob?.cancel()
         _store.value = value
         _timetable.value = value.active()
         _timetables.value = value.items
@@ -164,7 +174,22 @@ class ScheduleRepository(context: Context) {
         ),
     )
 
-    suspend fun updateAppearance(appearance: Appearance) = save(_timetable.value.copy(appearance = appearance))
+    suspend fun updateAppearance(appearance: Appearance) {
+        val current = _store.value
+        val base = current.items.firstOrNull { it.id == current.activeId } ?: _timetable.value
+        val next = base.copy(appearance = appearance)
+        val items = current.items.map { if (it.id == next.id) next else it }
+        val store = TimetableStore(activeId = next.id, items = items)
+        _store.value = store
+        _timetable.value = next
+        _timetables.value = items
+        appearanceSaveJob?.cancel()
+        appearanceSaveJob = appearanceScope.launch {
+            delay(240)
+            persistNow(store)
+            TodayWidgetProvider.refresh(appContext)
+        }
+    }
 
     /**
      * 修改当前周: shift the semester start date so that [target] is the week containing today.

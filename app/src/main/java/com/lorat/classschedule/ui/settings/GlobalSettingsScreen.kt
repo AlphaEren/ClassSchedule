@@ -2,7 +2,11 @@
 
 package com.lorat.classschedule.ui.settings
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -14,19 +18,29 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lorat.classschedule.data.ScheduleRepository
+import com.lorat.classschedule.data.currentWeekOf
 import com.lorat.classschedule.data.model.DarkMode
 import com.lorat.classschedule.i18n.Text
 import com.lorat.classschedule.ui.components.AppSection
 import com.lorat.classschedule.ui.components.AppSwitchRow
 import com.lorat.classschedule.ui.components.AppTopBar
+import com.lorat.classschedule.ui.timetable.TimetableGrid
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import java.time.LocalDate
 
 /** 全局设置 — the switches that are not part of one timetable's look. */
 @Composable
@@ -39,11 +53,56 @@ fun GlobalSettingsScreen(
     val timetable by repository.timetable.collectAsStateWithLifecycle()
     val appearance = timetable.appearance
     val scope = rememberCoroutineScope()
+    val currentWeek = currentWeekOf(timetable)
+    val previewScroll = rememberScrollState()
 
-    Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
-        topBar = { AppTopBar(title = "全局设置", onBack = onBack) },
-    ) { padding ->
+    // 调整外观时整页淡出，露出背后的真实课表，实时看效果
+    var flashPreviewing by remember { mutableStateOf(false) }
+    var firstAppearance by remember { mutableStateOf(true) }
+    LaunchedEffect(appearance) {
+        if (firstAppearance) {
+            firstAppearance = false
+            return@LaunchedEffect
+        }
+        flashPreviewing = true
+        delay(500)
+        flashPreviewing = false
+    }
+    val previewAlpha by animateFloatAsState(
+        targetValue = if (flashPreviewing) 0.30f else 1f,
+        animationSpec = tween(260),
+        label = "previewAlpha",
+    )
+    val previewGridAlpha by animateFloatAsState(
+        targetValue = if (flashPreviewing) 1f else 0f,
+        animationSpec = tween(260),
+        label = "previewGridAlpha",
+    )
+    val previewBg by animateColorAsState(
+        targetValue = if (flashPreviewing) Color.Transparent else MaterialTheme.colorScheme.background,
+        animationSpec = tween(260),
+        label = "previewBg",
+    )
+
+    Box(Modifier.fillMaxSize()) {
+        if (previewGridAlpha > 0.001f) {
+            TimetableGrid(
+                timetable = timetable,
+                week = currentWeek,
+                today = LocalDate.now(),
+                scrollState = previewScroll,
+                onWeekChange = {},
+                onCourseClick = { _, _ -> },
+                onCourseLongClick = {},
+                onEmptyLongPress = { _, _ -> },
+                modifier = Modifier.fillMaxSize().alpha(previewGridAlpha),
+            )
+        }
+        Scaffold(
+            modifier = Modifier.fillMaxSize().alpha(previewAlpha),
+            containerColor = previewBg,
+            topBar = { AppTopBar(title = "全局设置", onBack = onBack) },
+        ) { padding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -114,6 +173,7 @@ fun GlobalSettingsScreen(
                 modifier = Modifier.padding(horizontal = 4.dp),
             )
             Spacer(Modifier.height(24.dp))
+        }
         }
     }
 }
