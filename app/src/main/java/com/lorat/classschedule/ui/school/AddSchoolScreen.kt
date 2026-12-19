@@ -19,6 +19,10 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
+import com.lorat.classschedule.ui.components.AppButton
+import com.lorat.classschedule.ui.components.AppOutlinedButton
+import com.lorat.classschedule.ui.components.AppTextField
+import com.lorat.classschedule.ui.components.AppTopBar
 import com.lorat.classschedule.i18n.Lang
 import com.lorat.classschedule.i18n.Text
 import androidx.compose.material3.TopAppBar
@@ -79,14 +83,7 @@ fun AddSchoolScreen(
     }
 
     Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text(if (currentSchool != null) "更换学校" else "添加学校") },
-                navigationIcon = {
-                    IconButton(onClick = onBack) { Text("←", fontSize = 20.sp) }
-                },
-            )
-        },
+        topBar = { AppTopBar(title = if (currentSchool != null) "更换学校" else "添加学校", onBack = onBack) },
     ) { padding ->
         Column(
             modifier = Modifier
@@ -100,38 +97,32 @@ fun AddSchoolScreen(
                 "填入学校教务系统的课表页地址。下一步会打开该页面，你登录并进入课表后，App 会自动识别课程。",
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            OutlinedTextField(
+            AppTextField(
                 value = name,
                 onValueChange = { name = it },
-                label = { Text("学校名称") },
-                singleLine = true,
+                label = "学校名称",
                 modifier = Modifier.fillMaxWidth(),
             )
-            OutlinedTextField(
+            AppTextField(
                 value = url,
                 onValueChange = { url = it },
-                label = { Text("课表页网址") },
-                placeholder = { Text("https://jw.example.edu/schedule") },
-                singleLine = true,
+                label = "课表页网址",
+                placeholder = "https://jw.example.edu/schedule",
                 modifier = Modifier.fillMaxWidth(),
             )
 
             if (recents.isNotEmpty()) {
                 Text("最近使用", fontWeight = FontWeight.SemiBold)
                 recents.forEach { recent ->
-                    OutlinedButton(
+                    AppOutlinedButton(
+                        text = (recent.name.ifBlank { "未命名" }) + "  ·  " + recent.url,
                         onClick = {
                             name = recent.name
                             url = recent.url
                             preset = recent.preset
                         },
                         modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Text(
-                            (recent.name.ifBlank { "未命名" }) + "  ·  " + recent.url,
-                            maxLines = 1,
-                        )
-                    }
+                    )
                 }
             }
 
@@ -165,7 +156,8 @@ fun AddSchoolScreen(
             }
 
             Spacer(Modifier.height(4.dp))
-            Button(
+            AppButton(
+                text = "保存并去登录",
                 onClick = {
                     val school = School(
                         id = currentSchool?.id ?: UUID.randomUUID().toString(),
@@ -182,7 +174,7 @@ fun AddSchoolScreen(
                 },
                 enabled = name.isNotBlank() && url.isNotBlank(),
                 modifier = Modifier.fillMaxWidth(),
-            ) { Text("保存并去登录") }
+            )
         }
     }
 }

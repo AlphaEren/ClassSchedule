@@ -7,6 +7,9 @@ import kotlinx.serialization.Serializable
 
 @Serializable data object TimetableRoute : NavKey
 
+/** 多课表 / 历史课表管理。 */
+@Serializable data object TimetableListRoute : NavKey
+
 @Serializable data object ScheduleSettingsRoute : NavKey
 
 @Serializable data object GlobalSettingsRoute : NavKey

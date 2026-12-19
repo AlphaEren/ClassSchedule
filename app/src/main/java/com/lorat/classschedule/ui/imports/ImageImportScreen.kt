@@ -9,6 +9,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -18,18 +19,23 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import com.lorat.classschedule.i18n.Lang
 import com.lorat.classschedule.i18n.Text
+import com.lorat.classschedule.ui.components.AppButton
+import com.lorat.classschedule.ui.components.AppOutlinedButton
+import com.lorat.classschedule.ui.components.AppTopBar
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -146,12 +152,7 @@ fun ImageImportScreen(    repository: ScheduleRepository,
 
     Scaffold(
         snackbarHost = { SnackbarHost(snackbar) },
-        topBar = {
-            TopAppBar(
-                title = { Text("从图片识别") },
-                navigationIcon = { TextButton(onClick = onBack) { Text("返回") } },
-            )
-        },
+        topBar = { AppTopBar(title = "从图片识别", onBack = onBack) },
     ) { padding ->
         Column(
             modifier = Modifier
@@ -161,8 +162,13 @@ fun ImageImportScreen(    repository: ScheduleRepository,
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Card {
-                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Surface(
+                shape = RoundedCornerShape(22.dp),
+                color = MaterialTheme.colorScheme.surface,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                shadowElevation = 0.dp,
+            ) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text("选择课表截图", fontWeight = FontWeight.SemiBold)
                     Text(
                         "支持教务系统网页截图、别人分享的课表图片。识别在本机完成，离线可用。",
@@ -174,11 +180,12 @@ fun ImageImportScreen(    repository: ScheduleRepository,
                         fontSize = 11.sp,
                         color = MaterialTheme.colorScheme.error,
                     )
-                    Button(
+                    AppButton(
+                        text = if (busy) "识别中…" else "选择图片",
                         onClick = { picker.launch(arrayOf("image/*")) },
                         enabled = !busy,
                         modifier = Modifier.fillMaxWidth(),
-                    ) { Text(if (busy) "识别中…" else "选择图片") }
+                    )
                     if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
                     if (pickedName.isNotBlank()) {
                         Text(pickedName, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -188,8 +195,13 @@ fun ImageImportScreen(    repository: ScheduleRepository,
             }
 
             if (rawLines.isNotEmpty()) {
-                Card {
-                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Surface(
+                shape = RoundedCornerShape(22.dp),
+                color = MaterialTheme.colorScheme.surface,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                shadowElevation = 0.dp,
+            ) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier.fillMaxWidth().combinedClickable { showRaw = !showRaw },
@@ -205,8 +217,13 @@ fun ImageImportScreen(    repository: ScheduleRepository,
             }
 
             if (parsed.isNotEmpty()) {
-                Card {
-                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Surface(
+                shape = RoundedCornerShape(22.dp),
+                color = MaterialTheme.colorScheme.surface,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                shadowElevation = 0.dp,
+            ) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text("识别结果（${parsed.size}）", fontWeight = FontWeight.SemiBold)
                         parsed.forEach { course ->
                             Text(
@@ -221,7 +238,8 @@ fun ImageImportScreen(    repository: ScheduleRepository,
                     }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                    OutlinedButton(
+                    AppOutlinedButton(
+                        text = "追加",
                         onClick = {
                             scope.launch {
                                 repository.applyImport(courses = timetable.courses + parsed)
@@ -230,8 +248,9 @@ fun ImageImportScreen(    repository: ScheduleRepository,
                             }
                         },
                         modifier = Modifier.weight(1f),
-                    ) { Text("追加") }
-                    Button(
+                    )
+                    AppButton(
+                        text = "覆盖导入",
                         onClick = {
                             scope.launch {
                                 repository.applyImport(courses = parsed)
@@ -240,7 +259,7 @@ fun ImageImportScreen(    repository: ScheduleRepository,
                             }
                         },
                         modifier = Modifier.weight(1f),
-                    ) { Text("覆盖导入") }
+                    )
                 }
                 Text(
                     "「追加」保留现有课程，只补充识别到的；「覆盖导入」用识别结果替换全部课程。",

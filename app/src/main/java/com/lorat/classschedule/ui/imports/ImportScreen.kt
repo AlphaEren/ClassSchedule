@@ -1,35 +1,32 @@
-@file:OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
+@file:OptIn(ExperimentalMaterial3Api::class)
 
 package com.lorat.classschedule.ui.imports
 
 import android.webkit.WebView
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import com.lorat.classschedule.i18n.Lang
-import com.lorat.classschedule.i18n.Text
+import androidx.compose.material3.Surface
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -37,7 +34,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -49,10 +49,21 @@ import com.lorat.classschedule.data.TimetableExtractor
 import com.lorat.classschedule.data.csvToCourses
 import com.lorat.classschedule.data.model.Course
 import com.lorat.classschedule.data.parseCsvTimetable
+import com.lorat.classschedule.i18n.Lang
+import com.lorat.classschedule.i18n.Text
 import com.lorat.classschedule.ui.WebViewCompat
+import com.lorat.classschedule.ui.components.AppButton
+import com.lorat.classschedule.ui.components.AppOutlinedButton
+import com.lorat.classschedule.ui.components.AppRow
+import com.lorat.classschedule.ui.components.AppSection
+import com.lorat.classschedule.ui.components.AppTextField
+import com.lorat.classschedule.ui.components.AppTopBar
+import com.lorat.classschedule.ui.components.IconBadge
+import com.lorat.classschedule.ui.icons.BackupIcon
+import com.lorat.classschedule.ui.icons.FileIcon
+import com.lorat.classschedule.ui.icons.ImageIcon
+import com.lorat.classschedule.ui.icons.SchoolIcon
 import com.lorat.classschedule.ui.readTextFromUri
-import com.lorat.classschedule.ui.settings.SettingsCard
-import com.lorat.classschedule.ui.settings.SettingsNavRow
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -91,7 +102,10 @@ fun ImportScreen(
             report("没解析出课程，请确认是 CSV/Excel 导出的表格")
         } else {
             scope.launch {
-                repository.replaceCourses(csvToCourses(rows, timetable.sectionTimes))
+                repository.applyImport(
+                    courses = csvToCourses(rows, timetable.sectionTimes),
+                    archivePrevious = true,
+                )
                 report("已导入 ${rows.map { it.name }.distinct().size} 门课程（${rows.size} 个时间段）")
             }
         }
@@ -105,8 +119,8 @@ fun ImportScreen(
             report("备份文件无法识别")
         } else {
             scope.launch {
-                repository.replaceAll(backup)
-                report("已从备份恢复 ${backup.courses.size} 个时间段")
+                repository.restoreBackup(backup)
+                report("已恢复备份（${backup.courses.size} 个时间段），并保存为一份新课表")
             }
         }
     }
@@ -123,13 +137,9 @@ fun ImportScreen(
     }
 
     Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
         snackbarHost = { SnackbarHost(snackbar) },
-        topBar = {
-            TopAppBar(
-                title = { Text("导入课表") },
-                navigationIcon = { TextButton(onClick = onBack) { Text("返回") } },
-            )
-        },
+        topBar = { AppTopBar(title = "导入课表", onBack = onBack) },
     ) { padding ->
         Column(
             modifier = Modifier
@@ -137,71 +147,142 @@ fun ImportScreen(
                 .padding(padding)
                 .padding(horizontal = 16.dp)
                 .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(18.dp),
         ) {
-            SettingsCard("从学校教务导入") {
-                SettingsNavRow(
-                    title = "从学校教务导入",
-                    subtitle = "内置浏览器登录后自动识别课表，支持 5 级识别管线",
-                    onClick = onOpenSchoolImport,
-                )
+            // 顶部提示卡
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(20.dp))
+                    .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f))
+                    .padding(16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                IconBadge(MaterialTheme.colorScheme.primary) {
+                    SchoolIcon(tint = MaterialTheme.colorScheme.primary, iconSize = 22.dp)
+                }
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        "选择一种方式导入课表",
+                        fontSize = 14.5.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                    )
+                    Text(
+                        "识别与解析都在本机完成，不会上传你的课表。",
+                        fontSize = 11.5.sp,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f),
+                    )
+                }
             }
 
-            SettingsCard("从图片识别") {
-                SettingsNavRow(
+            AppSection("在线导入") {
+                AppRow(
+                    title = "从学校教务导入",
+                    subtitle = "内置浏览器登录后自动识别，支持 5 级识别管线",
+                    value = "推荐",
+                    leading = {
+                        IconBadge(MaterialTheme.colorScheme.primary) {
+                            SchoolIcon(tint = MaterialTheme.colorScheme.primary)
+                        }
+                    },
+                    onClick = onOpenSchoolImport,
+                )
+                AppRow(
                     title = "从图片识别课表",
                     subtitle = "选一张课表截图，本机离线识别课程名 / 地点 / 节次",
+                    leading = {
+                        IconBadge(Color(0xFFE08A2E)) {
+                            ImageIcon(tint = Color(0xFFE08A2E))
+                        }
+                    },
                     onClick = onOpenImageImport,
                 )
             }
 
-            SettingsCard("从文件导入") {
-                SettingsNavRow(
-                    title = "从 Excel / CSV 文件导入",
+            AppSection("从文件导入") {
+                AppRow(
+                    title = "Excel / CSV 文件",
                     subtitle = "列序：课程名称,星期,开始节数,结束节数,老师,地点,周数",
+                    leading = {
+                        IconBadge(Color(0xFF2F8A92)) {
+                            FileIcon(tint = Color(0xFF2F8A92))
+                        }
+                    },
                     onClick = { csvLauncher.launch(arrayOf("*/*")) },
                 )
-                SettingsNavRow(
-                    title = "从备份文件导入",
+                AppRow(
+                    title = "备份文件",
                     subtitle = "App 导出的 JSON 备份，可完整还原课表与外观",
+                    leading = {
+                        IconBadge(Color(0xFF7C57D6)) {
+                            BackupIcon(tint = Color(0xFF7C57D6))
+                        }
+                    },
                     onClick = { jsonLauncher.launch(arrayOf("*/*")) },
                 )
-                SettingsNavRow(
-                    title = "从 HTML 文件导入",
+                AppRow(
+                    title = "HTML 文件",
                     subtitle = "教务页面「查看源代码」另存为 HTML 后导入",
+                    leading = {
+                        IconBadge(Color(0xFF4E7CFF)) {
+                            FileIcon(tint = Color(0xFF4E7CFF))
+                        }
+                    },
                     onClick = { htmlLauncher.launch(arrayOf("*/*")) },
                 )
             }
 
-            SettingsCard("粘贴文本导入") {
-                OutlinedButton(onClick = { showPaste = true }, modifier = Modifier.fillMaxWidth()) {
-                    Text("粘贴 CSV 或备份内容")
-                }
+            AppSection("粘贴文本导入") {
+                AppOutlinedButton(
+                    text = "粘贴 CSV 或备份内容",
+                    onClick = { showPaste = true },
+                    modifier = Modifier.fillMaxWidth(),
+                )
                 Text(
                     "支持 WakeUp 课程表模板的 CSV 文本，也支持本 App 导出的 JSON 备份内容。",
-                    fontSize = 11.sp,
+                    fontSize = 11.5.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                 )
             }
 
-            SettingsCard("其它") {
-                OutlinedButton(
-                    onClick = { scope.launch { repository.loadDemo(); report("已载入示例课表") } },
-                    modifier = Modifier.fillMaxWidth(),
-                ) { Text("载入示例课表") }
-                OutlinedButton(
-                    onClick = {
-                        scope.launch {
-                            repository.clear()
-                            report("已清空本地课表")
-                        }
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                ) { Text("清空本地课表") }
+            AppSection("其它") {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    AppOutlinedButton(
+                        text = "载入示例课表",
+                        onClick = { scope.launch { repository.loadDemo(); report("已载入示例课表") } },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    AppOutlinedButton(
+                        text = "清空本地课表",
+                        destructive = true,
+                        onClick = {
+                            scope.launch {
+                                repository.clear()
+                                report("已清空本地课表")
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
             }
 
             if (status.isNotBlank()) {
-                Text(status, fontSize = 12.sp, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Medium)
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(
+                        status,
+                        fontSize = 12.5.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                    )
+                }
             }
             Spacer(Modifier.height(24.dp))
         }
@@ -210,17 +291,21 @@ fun ImportScreen(
     if (showPaste) {
         AlertDialog(
             onDismissRequest = { showPaste = false },
-            title = { Text("粘贴导入") },
+            containerColor = MaterialTheme.colorScheme.surface,
+            shape = RoundedCornerShape(24.dp),
+            title = { Text("粘贴导入", fontSize = 17.sp, fontWeight = FontWeight.SemiBold) },
             text = {
                 Column {
-                    OutlinedTextField(
+                    AppTextField(
                         value = pasteText,
                         onValueChange = { pasteText = it },
-                        label = { Text("CSV 或 JSON 内容") },
+                        label = "CSV 或 JSON 内容",
+                        singleLine = false,
                         minLines = 6,
                         maxLines = 12,
                         modifier = Modifier.fillMaxWidth(),
                     )
+                    Spacer(Modifier.height(6.dp))
                     Text(
                         "首字符是 { 时按备份 JSON 解析，否则按 CSV 解析。",
                         fontSize = 11.sp,
@@ -239,8 +324,8 @@ fun ImportScreen(
                             report("备份内容无法识别")
                         } else {
                             scope.launch {
-                                repository.replaceAll(backup)
-                                report("已从备份恢复 ${backup.courses.size} 个时间段")
+                                repository.restoreBackup(backup)
+                                report("已恢复备份（${backup.courses.size} 个时间段），并保存为一份新课表")
                             }
                         }
                     } else {
@@ -249,12 +334,15 @@ fun ImportScreen(
                             report("没解析出课程")
                         } else {
                             scope.launch {
-                                repository.replaceCourses(csvToCourses(rows, timetable.sectionTimes))
+                                repository.applyImport(
+                                    courses = csvToCourses(rows, timetable.sectionTimes),
+                                    archivePrevious = true,
+                                )
                                 report("已导入 ${rows.map { it.name }.distinct().size} 门课程")
                             }
                         }
                     }
-                }) { Text("导入") }
+                }) { Text("导入", fontWeight = FontWeight.SemiBold) }
             },
             dismissButton = { TextButton(onClick = { showPaste = false }) { Text("取消") } },
         )
@@ -277,6 +365,7 @@ fun ImportScreen(
                             semesterStart = result?.semesterStart.orEmpty(),
                             currentWeek = result?.currentWeek ?: 0,
                             weekCount = result?.weekCount ?: 0,
+                            archivePrevious = true,
                         )
                         report("已从 HTML 导入 ${courses.size} 个时间段")
                     }

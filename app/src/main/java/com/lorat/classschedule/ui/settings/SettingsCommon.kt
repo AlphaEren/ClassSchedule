@@ -5,7 +5,7 @@ package com.lorat.classschedule.ui.settings
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,19 +16,15 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Card
+import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
-import androidx.compose.material3.Switch
-import com.lorat.classschedule.i18n.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -42,19 +38,19 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.lorat.classschedule.i18n.Text
 import com.lorat.classschedule.ui.argbOrNull
+import com.lorat.classschedule.ui.components.AppChoiceRow
+import com.lorat.classschedule.ui.components.AppRow
+import com.lorat.classschedule.ui.components.AppSection
+import com.lorat.classschedule.ui.components.AppSliderRow
+import com.lorat.classschedule.ui.components.AppSwitchRow
 import com.lorat.classschedule.ui.toArgbLong
-import kotlin.math.roundToInt
 
-/** A titled block of settings rows. */
+/** 带标题的设置分组卡片。 */
 @Composable
 fun SettingsCard(title: String, content: @Composable ColumnScope.() -> Unit) {
-    Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(title, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
-            content()
-        }
-    }
+    AppSection(title = title, content = content)
 }
 
 @Composable
@@ -64,47 +60,14 @@ fun SettingsSwitchRow(
     subtitle: String = "",
     onChange: (Boolean) -> Unit,
 ) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(8.dp))
-            .combinedClickable { onChange(!checked) }
-            .padding(vertical = 2.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(Modifier.weight(1f)) {
-            Text(title, fontSize = 14.sp)
-            if (subtitle.isNotBlank()) {
-                Text(subtitle, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-        }
-        Switch(checked = checked, onCheckedChange = onChange)
-    }
+    AppSwitchRow(title = title, checked = checked, subtitle = subtitle, onChange = onChange)
 }
 
 @Composable
-fun SettingsNavRow(title: String, value: String = "", subtitle: String = "", onClick: () -> Unit) {    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(8.dp))
-            .combinedClickable(onClick = onClick)
-            .padding(vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(Modifier.weight(1f)) {
-            Text(title, fontSize = 14.sp)
-            if (subtitle.isNotBlank()) {
-                Text(subtitle, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-        }
-        if (value.isNotBlank()) {
-            Text(value, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        Text("  ›", fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    }
+fun SettingsNavRow(title: String, value: String = "", subtitle: String = "", onClick: () -> Unit) {
+    AppRow(title = title, subtitle = subtitle, value = value, onClick = onClick)
 }
 
-/** 只展示、不可点的行（例如「版本 0.2」）——不再给一个点了没反应的箭头。 */
 @Composable
 fun SettingsSliderRow(
     title: String,
@@ -113,18 +76,7 @@ fun SettingsSliderRow(
     suffix: String = "",
     onChange: (Int) -> Unit,
 ) {
-    Column(Modifier.fillMaxWidth()) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(title, fontSize = 14.sp, modifier = Modifier.weight(1f))
-            Text("$value$suffix", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        Slider(
-            value = value.toFloat(),
-            onValueChange = { onChange(it.roundToInt().coerceIn(range.first, range.last)) },
-            valueRange = range.first.toFloat()..range.last.toFloat(),
-            steps = (range.last - range.first - 1).coerceAtLeast(0),
-        )
-    }
+    AppSliderRow(title = title, value = value, range = range, suffix = suffix, onChange = onChange)
 }
 
 @Composable
@@ -134,57 +86,27 @@ fun SettingsChoiceRow(
     selected: Int,
     onSelect: (Int) -> Unit,
 ) {
-    Column(Modifier.fillMaxWidth()) {
-        Text(title, fontSize = 14.sp)
-        Spacer(Modifier.height(6.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            options.forEach { (value, label) ->
-                val on = value == selected
-                Text(
-                    label,
-                    fontSize = 13.sp,
-                    color = if (on) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(
-                            if (on) {
-                                MaterialTheme.colorScheme.primary
-                            } else {
-                                MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)
-                            },
-                        )
-                        .combinedClickable { onSelect(value) }
-                        .padding(horizontal = 12.dp, vertical = 6.dp),
-                )
-            }
-        }
-    }
+    AppChoiceRow(title = title, options = options, selected = selected, onSelect = onSelect)
 }
 
 @Composable
 fun SettingsColorRow(title: String, value: Long, onPick: (Long) -> Unit) {
     var showDialog by remember { mutableStateOf(false) }
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(8.dp))
-            .combinedClickable { showDialog = true }
-            .padding(vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(title, fontSize = 14.sp, modifier = Modifier.weight(1f))
-        if (value == 0L) {
-            Text("跟随默认", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Spacer(Modifier.width(8.dp))
-        }
-        Box(
-            Modifier
-                .size(24.dp)
-                .clip(CircleShape)
-                .background(argbOrNull(value) ?: MaterialTheme.colorScheme.surfaceVariant)
-                .border(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.2f), CircleShape),
-        )
-    }
+    AppRow(
+        title = title,
+        value = if (value == 0L) "跟随默认" else "",
+        onClick = { showDialog = true },
+        chevron = false,
+        trailing = {
+            Box(
+                Modifier
+                    .size(28.dp)
+                    .clip(CircleShape)
+                    .background(argbOrNull(value) ?: MaterialTheme.colorScheme.surfaceVariant)
+                    .border(1.5.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape),
+            )
+        },
+    )
     if (showDialog) {
         ColorPickerDialog(
             value = value,
@@ -194,7 +116,7 @@ fun SettingsColorRow(title: String, value: Long, onPick: (Long) -> Unit) {
     }
 }
 
-/** Preset swatches — a full HSV picker would be overkill for this app. */
+/** 预设色板。 */
 private val PickerColors = listOf(
     Color(0xFF000000), Color(0xFF5F6368), Color(0xFF9AA0A6), Color(0xFFFFFFFF),
     Color(0xFFEF6C6C), Color(0xFFF2A03D), Color(0xFF8FA31E), Color(0xFF57BB8A),
@@ -218,22 +140,22 @@ private fun ColorPickerDialog(value: Long, onPick: (Long) -> Unit, onDismiss: ()
                 ) {
                     items(PickerColors) { color ->
                         val packed = color.toArgbLong()
+                        val ring = if (packed == value) {
+                            Modifier.border(3.dp, MaterialTheme.colorScheme.primary, CircleShape)
+                        } else {
+                            Modifier.border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape)
+                        }
                         Box(
                             Modifier
                                 .size(36.dp)
                                 .clip(CircleShape)
                                 .background(color)
-                                .then(
-                                    if (packed == value) {
-                                        Modifier.border(3.dp, MaterialTheme.colorScheme.primary, CircleShape)
-                                    } else {
-                                        Modifier.border(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.2f), CircleShape)
-                                    },
-                                )
-                                .combinedClickable { onPick(packed) },
+                                .then(ring)
+                                .clickable { onPick(packed) },
                         )
                     }
                 }
+                Spacer(Modifier.height(6.dp))
                 TextButton(onClick = { onPick(0L) }) { Text("恢复默认（跟随主题）") }
             }
         },

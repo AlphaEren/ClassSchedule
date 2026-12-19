@@ -24,7 +24,6 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -34,8 +33,6 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import com.lorat.classschedule.i18n.Lang
 import com.lorat.classschedule.i18n.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -59,6 +56,10 @@ import com.lorat.classschedule.data.courseGroups
 import com.lorat.classschedule.data.model.CellStyle
 import com.lorat.classschedule.data.model.SectionTime
 import com.lorat.classschedule.data.shiftTime
+import com.lorat.classschedule.ui.components.AppButton
+import com.lorat.classschedule.ui.components.AppOutlinedButton
+import com.lorat.classschedule.ui.components.AppTextField
+import com.lorat.classschedule.ui.components.AppTopBar
 import com.lorat.classschedule.ui.timetable.TimetableGrid
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -134,12 +135,7 @@ fun ScheduleSettingsScreen(
             modifier = Modifier.fillMaxSize().alpha(previewAlpha),
             containerColor = previewBg,
             snackbarHost = { SnackbarHost(snackbar) },
-            topBar = {
-                TopAppBar(
-                    title = { Text("课表设置") },
-                    navigationIcon = { TextButton(onClick = onBack) { Text("返回") } },
-                )
-            },
+            topBar = { AppTopBar(title = "课表设置", onBack = onBack) },
         ) { padding ->
             Column(
                 modifier = Modifier
@@ -201,7 +197,8 @@ fun ScheduleSettingsScreen(
                     value = "$groupCount 门",
                     onClick = onOpenCourseList,
                 )
-                Button(
+                AppButton(
+                    text = "保存课表数据",
                     onClick = {
                         scope.launch {
                             repository.updateSemester(
@@ -217,7 +214,7 @@ fun ScheduleSettingsScreen(
                         }
                     },
                     modifier = Modifier.fillMaxWidth(),
-                ) { Text("保存课表数据") }
+                )
             }
 
             SettingsCard("课表外观") {

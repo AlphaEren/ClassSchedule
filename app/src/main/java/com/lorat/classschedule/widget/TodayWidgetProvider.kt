@@ -14,6 +14,7 @@ import com.lorat.classschedule.data.currentWeekOf
 import com.lorat.classschedule.data.dayName
 import com.lorat.classschedule.data.model.Course
 import com.lorat.classschedule.data.model.Timetable
+import com.lorat.classschedule.data.model.TimetableStore
 import com.lorat.classschedule.data.parityLabel
 import com.lorat.classschedule.data.timeText
 import com.lorat.classschedule.i18n.Lang
@@ -148,8 +149,13 @@ internal object WidgetData {
     private val json = Json { ignoreUnknownKeys = true }
 
     fun load(context: Context): Timetable = runCatching {
-        val file = File(context.filesDir, "timetable.json")
-        if (!file.exists()) Timetable() else json.decodeFromString(Timetable.serializer(), file.readText())
+        val storeFile = File(context.filesDir, "timetables.json")
+        if (storeFile.exists()) {
+            json.decodeFromString(TimetableStore.serializer(), storeFile.readText()).active()
+        } else {
+            val file = File(context.filesDir, "timetable.json")
+            if (!file.exists()) Timetable() else json.decodeFromString(Timetable.serializer(), file.readText())
+        }
     }.getOrElse { Timetable() }
 
     /** Today's classes in section order, taking 单双周 into account. */

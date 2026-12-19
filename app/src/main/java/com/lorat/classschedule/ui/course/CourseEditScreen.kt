@@ -5,6 +5,7 @@ package com.lorat.classschedule.ui.course
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -28,20 +29,17 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import com.lorat.classschedule.i18n.Lang
 import com.lorat.classschedule.i18n.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -67,6 +65,11 @@ import com.lorat.classschedule.data.nextColorIndex
 import com.lorat.classschedule.data.sectionsText
 import com.lorat.classschedule.data.weeksText
 import com.lorat.classschedule.ui.CourseColors
+import com.lorat.classschedule.ui.components.AppOutlinedButton
+import com.lorat.classschedule.ui.components.AppSection
+import com.lorat.classschedule.ui.components.AppTextField
+import com.lorat.classschedule.ui.components.AppTopBar
+import com.lorat.classschedule.ui.components.TopActionButton
 import com.lorat.classschedule.ui.explicitColorIndex
 import com.lorat.classschedule.ui.isExplicitColor
 import com.lorat.classschedule.ui.RandomCourseColor
@@ -132,13 +135,14 @@ fun CourseEditScreen(
     var editingSection by remember { mutableStateOf<Pair<Int, Boolean>?>(null) }
 
     Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
-            TopAppBar(
-                title = { Text(if (groupKey == null) "添加课程" else "编辑课程") },
-                navigationIcon = { TextButton(onClick = onBack) { Text("返回") } },
+            AppTopBar(
+                title = Lang.tr(if (groupKey == null) "添加课程" else "编辑课程"),
+                onBack = onBack,
                 actions = {
-                    TextButton(onClick = {
+                    TopActionButton("保存", primary = true, onClick = {
                         val cleaned = name.trim()
                         when {
                             cleaned.isEmpty() -> scope.launch { snackbarHostState.showSnackbar(Lang.tr("请填写课程名称")) }
@@ -169,7 +173,7 @@ fun CourseEditScreen(
                                 onBack()
                             }
                         }
-                    }) { Text("保存", fontWeight = FontWeight.Medium) }
+                    })
                 },
             )
         },
@@ -180,16 +184,18 @@ fun CourseEditScreen(
                 .padding(padding)
                 .padding(horizontal = 16.dp)
                 .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            Card {
-                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("课程基础信息", fontWeight = FontWeight.SemiBold)
-                    OutlinedTextField(
+            AppSection("课程基础信息") {
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    AppTextField(
                         value = name,
                         onValueChange = { name = it },
-                        label = { Text("课程名称") },
-                        singleLine = true,
+                        label = "课程名称",
+                        placeholder = "例如：高等数学",
                         modifier = Modifier.fillMaxWidth(),
                     )
                     val history = timetable.knownCourseNames()
@@ -199,44 +205,48 @@ fun CourseEditScreen(
                                 Text(
                                     known,
                                     fontSize = 12.sp,
+                                    color = MaterialTheme.colorScheme.onSurface,
                                     modifier = Modifier
-                                        .clip(RoundedCornerShape(14.dp))
-                                        .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f))
-                                        .combinedClickable { name = known }
-                                        .padding(horizontal = 10.dp, vertical = 5.dp),
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .background(MaterialTheme.colorScheme.surfaceVariant)
+                                        .clickable { name = known }
+                                        .padding(horizontal = 10.dp, vertical = 6.dp),
                                 )
                             }
                         }
                     }
                     Text("颜色", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        // 「随机彩色」排第一并作为默认：按课程名取色，同一门课颜色固定
-                        Box(
-                            modifier = Modifier
-                                .size(28.dp)
-                                .clip(CircleShape)
-                                .background(
-                                    Brush.sweepGradient(
-                                        listOf(
-                                            CourseColors[0], CourseColors[1], CourseColors[3],
-                                            CourseColors[5], CourseColors[6], CourseColors[7], CourseColors[0],
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        item {
+                            // 「随机彩色」排第一并作为默认：按课程名取色，同一门课颜色固定
+                            Box(
+                                modifier = Modifier
+                                    .size(30.dp)
+                                    .clip(CircleShape)
+                                    .background(
+                                        Brush.sweepGradient(
+                                            listOf(
+                                                CourseColors[0], CourseColors[1], CourseColors[3],
+                                                CourseColors[5], CourseColors[6], CourseColors[7], CourseColors[0],
+                                            ),
                                         ),
-                                    ),
-                                )
-                                .then(
-                                    if (colorIndex == RandomCourseColor) {
-                                        Modifier.border(2.dp, MaterialTheme.colorScheme.onSurface, CircleShape)
-                                    } else {
-                                        Modifier
-                                    },
-                                )
-                                .combinedClickable { colorIndex = RandomCourseColor },
-                        )
-                        CourseColors.forEachIndexed { index, color ->
+                                    )
+                                    .then(
+                                        if (colorIndex == RandomCourseColor) {
+                                            Modifier.border(2.dp, MaterialTheme.colorScheme.onSurface, CircleShape)
+                                        } else {
+                                            Modifier
+                                        },
+                                    )
+                                    .clickable { colorIndex = RandomCourseColor },
+                            )
+                        }
+                        items(CourseColors.size) { index ->
+                            val color = CourseColors[index]
                             val picked = colorIndex == explicitColorIndex(index)
                             Box(
                                 modifier = Modifier
-                                    .size(28.dp)
+                                    .size(30.dp)
                                     .clip(CircleShape)
                                     .background(color)
                                     .then(
@@ -246,7 +256,7 @@ fun CourseEditScreen(
                                             Modifier
                                         },
                                     )
-                                    .combinedClickable { colorIndex = explicitColorIndex(index) },
+                                    .clickable { colorIndex = explicitColorIndex(index) },
                             )
                         }
                     }
@@ -255,76 +265,86 @@ fun CourseEditScreen(
                         fontSize = 11.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        OutlinedTextField(
-                            value = credit,
-                            onValueChange = { credit = it },
-                            label = { Text("学分（可不填）") },
-                            singleLine = true,
-                            modifier = Modifier.weight(1f),
-                        )
-                    }
-                    OutlinedTextField(
+                    AppTextField(
+                        value = credit,
+                        onValueChange = { credit = it },
+                        label = "学分（可不填）",
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    AppTextField(
                         value = note,
                         onValueChange = { note = it },
-                        label = { Text("备注（可不填）") },
-                        minLines = 2,
+                        label = "备注（可不填）",
                         modifier = Modifier.fillMaxWidth(),
+                        singleLine = false,
+                        minLines = 2,
                     )
                 }
             }
 
             slots.forEachIndexed { index, slot ->
-                Card {
-                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text("时间段 ${index + 1}", fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                AppSection(
+                    title = "时间段 ${index + 1}",
+                    subtitle = "共 ${sectionsText(slot.start, slot.end)}",
+                ) {
+                    Column(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            FieldChip(dayName(slot.day)) { editingDay = index }
+                            FieldChip("第 ${slot.start} 节") { editingSection = index to true }
+                            FieldChip("第 ${slot.end} 节") { editingSection = index to false }
+                            Spacer(Modifier.weight(1f))
                             if (slots.size > 1) {
-                                TextButton(onClick = { slots.removeAt(index) }) { Text("删除") }
+                                Text(
+                                    "删除",
+                                    fontSize = 12.sp,
+                                    color = MaterialTheme.colorScheme.error,
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(10.dp))
+                                        .background(MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.7f))
+                                        .clickable { slots.removeAt(index) }
+                                        .padding(horizontal = 10.dp, vertical = 6.dp),
+                                )
                             }
                         }
-                        SettingRow("周数") {
-                            TextButton(onClick = { editingWeeks = index }) {
-                                Text(weeksText(slot.weeks.sorted(), totalWeeks))
-                            }
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Text("周数", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            FieldChip(weeksText(slot.weeks.sorted(), totalWeeks)) { editingWeeks = index }
                         }
-                        SettingRow("时间") {
-                            Row {
-                                TextButton(onClick = { editingDay = index }) { Text(dayName(slot.day)) }
-                                TextButton(onClick = { editingSection = index to true }) { Text("第 ${slot.start} 节") }
-                                TextButton(onClick = { editingSection = index to false }) { Text("第 ${slot.end} 节") }
-                            }
-                        }
-                        Text(
-                            "共 ${sectionsText(slot.start, slot.end)}",
-                            fontSize = 11.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        OutlinedTextField(
+                        AppTextField(
                             value = slot.teacher,
                             onValueChange = { slots[index] = slot.copy(teacher = it) },
-                            label = { Text("授课老师") },
-                            singleLine = true,
+                            label = "授课老师",
                             modifier = Modifier.fillMaxWidth(),
                         )
-                        OutlinedTextField(
+                        AppTextField(
                             value = slot.location,
                             onValueChange = { slots[index] = slot.copy(location = it) },
-                            label = { Text("上课地点") },
-                            singleLine = true,
+                            label = "上课地点",
                             modifier = Modifier.fillMaxWidth(),
                         )
                     }
                 }
             }
 
-            OutlinedButton(
+            AppOutlinedButton(
+                text = "＋ 新增时间段",
                 onClick = {
                     val last = slots.lastOrNull() ?: SlotDraft(1, 1, 2, (1..totalWeeks).toSet(), "", "")
                     slots.add(last)
                 },
                 modifier = Modifier.fillMaxWidth(),
-            ) { Text("新增时间段") }
+            )
             Spacer(Modifier.height(24.dp))
         }
     }
@@ -371,6 +391,21 @@ fun CourseEditScreen(
             onDismiss = { editingSection = null },
         )
     }
+}
+
+@Composable
+private fun FieldChip(text: String, onClick: () -> Unit) {
+    Text(
+        text,
+        fontSize = 12.sp,
+        fontWeight = FontWeight.Medium,
+        color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier
+            .clip(RoundedCornerShape(12.dp))
+            .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 10.dp, vertical = 7.dp),
+    )
 }
 
 @Composable

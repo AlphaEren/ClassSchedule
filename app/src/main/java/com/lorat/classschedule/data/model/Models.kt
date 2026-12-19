@@ -49,9 +49,13 @@ data class School(
     val refreshUrl: String = "",
 )
 
-/** Everything we persist locally. */
+/** Everything we persist locally for one timetable. */
 @Serializable
 data class Timetable(
+    /** Stable id inside the local timetable list; blank only for data imported from old backups. */
+    val id: String = "",
+    /** When this timetable was created locally (history list sorts by it). */
+    val createdAt: Long = 0L,
     val school: School? = null,
     /** Free-form term label shown under the week title, e.g. "2024-2025 夏季 第1学期". */
     val semesterName: String = "",
@@ -64,6 +68,15 @@ data class Timetable(
     val appearance: Appearance = Appearance(),
 ) {
     fun coursesForWeek(week: Int): List<Course> = courses.filter { it.matchesWeek(week) }
+}
+
+/** All timetables kept on this device plus which one is shown on the home page. */
+@Serializable
+data class TimetableStore(
+    val activeId: String = "",
+    val items: List<Timetable> = emptyList(),
+) {
+    fun active(): Timetable = items.firstOrNull { it.id == activeId } ?: items.firstOrNull() ?: Timetable()
 }
 
 fun defaultSectionTimes(): List<SectionTime> = listOf(

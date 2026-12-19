@@ -55,6 +55,10 @@ import com.lorat.classschedule.data.ScheduleRepository
 import com.lorat.classschedule.data.TimetableExtractor
 import com.lorat.classschedule.data.model.Course
 import com.lorat.classschedule.ui.WebViewCompat
+import com.lorat.classschedule.ui.components.AppButton
+import com.lorat.classschedule.ui.components.AppOutlinedButton
+import com.lorat.classschedule.ui.components.AppTopBar
+import com.lorat.classschedule.ui.components.TopActionButton
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -176,6 +180,8 @@ fun WebImportScreen(
                 semesterStart = r?.semesterStart.orEmpty(),
                 currentWeek = r?.currentWeek ?: 0,
                 weekCount = r?.weekCount ?: 0,
+                // 手动导入新的一学期时，先把当前这份存进历史，之后随时能切回来
+                archivePrevious = true,
             )
             onFinished()
         }
@@ -183,33 +189,22 @@ fun WebImportScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = {
-                    Column {
-                        Text(school?.name ?: "导入课表", fontWeight = FontWeight.SemiBold)
-                        Text(
-                            if (revealPage) "解析规则：${TimetableExtractor.presetLabel(preset)}" else "自动更新中",
-                            fontSize = 12.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                },
-                navigationIcon = {
-                    IconButton(onClick = onBack) { Text("←", fontSize = 20.sp) }
-                },
+            AppTopBar(
+                title = school?.name ?: "导入课表",
+                onBack = onBack,
                 actions = {
                     if (pageUrl.isNotBlank()) {
-                        TextButton(onClick = {
+                        TopActionButton(text = "浏览器", onClick = {
                             runCatching {
                                 context.startActivity(
                                     Intent(Intent.ACTION_VIEW, Uri.parse(pageUrl))
                                         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
                                 )
                             }
-                        }) { Text("浏览器") }
+                        })
                     }
                     if (lastResult != null) {
-                        TextButton(onClick = { showDiagnostics = true }) { Text("详情") }
+                        TopActionButton(text = "详情", onClick = { showDiagnostics = true })
                     }
                 },
             )
@@ -259,16 +254,18 @@ fun WebImportScreen(
                     }
                     Spacer(Modifier.height(8.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        OutlinedButton(
+                        AppOutlinedButton(
+                            text = if (scanning) "识别中…" else "识别课表",
                             onClick = { webViewState.value?.let { scrape(it, false, 1) } },
                             enabled = webViewState.value != null && school != null && !scanning,
                             modifier = Modifier.weight(1f),
-                        ) { Text(if (scanning) "识别中…" else "识别课表") }
-                        Button(
+                        )
+                        AppButton(
+                            text = "导入 (${parsed.size})",
                             onClick = { applyParsed() },
                             enabled = parsed.isNotEmpty(),
                             modifier = Modifier.weight(1f),
-                        ) { Text("导入 (${parsed.size})") }
+                        )
                     }
                 }
             }
@@ -283,7 +280,7 @@ fun WebImportScreen(
                 ) {
                     Text("尚未添加学校")
                     Spacer(Modifier.height(12.dp))
-                    Button(onClick = onBack) { Text("返回") }
+                    AppButton(text = "返回", onClick = onBack)
                 }
             } else {
                 AndroidView(

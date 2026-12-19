@@ -1,13 +1,15 @@
-@file:OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
+@file:OptIn(ExperimentalMaterial3Api::class)
 
 package com.lorat.classschedule.ui.course
 
-import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -15,17 +17,17 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import com.lorat.classschedule.i18n.Text
+import androidx.compose.material3.Surface
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -45,8 +47,15 @@ import com.lorat.classschedule.data.courseGroups
 import com.lorat.classschedule.data.dayName
 import com.lorat.classschedule.data.sectionsText
 import com.lorat.classschedule.data.weeksText
+import com.lorat.classschedule.i18n.Lang
+import com.lorat.classschedule.i18n.Text
 import com.lorat.classschedule.ui.autoColorMap
+import com.lorat.classschedule.ui.components.AppButton
+import com.lorat.classschedule.ui.components.AppOutlinedButton
+import com.lorat.classschedule.ui.components.AppTopBar
+import com.lorat.classschedule.ui.components.TopActionButton
 import com.lorat.classschedule.ui.courseColorFor
+import com.lorat.classschedule.ui.icons.TrashIcon
 import kotlinx.coroutines.launch
 
 /** 已添课程: every course in the timetable, with quick access to edit/delete. */
@@ -64,65 +73,110 @@ fun CourseListScreen(
     var pendingDelete by remember { mutableStateOf<CourseGroup?>(null) }
 
     Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            TopAppBar(
-                title = { Text("已添课程（${groups.size}）") },
-                navigationIcon = { TextButton(onClick = onBack) { Text("返回") } },
-                actions = { TextButton(onClick = onAddCourse) { Text("添加") } },
+            AppTopBar(
+                title = Lang.tr("已添课程（${groups.size}）"),
+                onBack = onBack,
+                actions = { TopActionButton("添加", primary = true, onClick = onAddCourse) },
             )
         },
     ) { padding ->
         if (groups.isEmpty()) {
-            Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
-                Text("还没有课程，点右上角「添加」", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Box(
+                Modifier.fillMaxSize().padding(padding).padding(24.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(24.dp),
+                    color = MaterialTheme.colorScheme.surface,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                ) {
+                    Column(
+                        Modifier.padding(horizontal = 22.dp, vertical = 26.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        Text("还没有课程", fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+                        Text(
+                            "可以手动添加课程，也可以从学校教务或文件导入。",
+                            fontSize = 12.5.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        AppButton(
+                            text = "添加课程",
+                            onClick = onAddCourse,
+                            modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                        )
+                    }
+                }
             }
         } else {
             LazyColumn(
                 modifier = Modifier.fillMaxSize().padding(padding),
-                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 items(groups, key = { it.key }) { group ->
-                    Row(
+                    val courseColor = courseColorFor(group.colorIndex, group.name, autoColors)
+                    val shape = RoundedCornerShape(18.dp)
+                    Surface(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f))
-                            .combinedClickable(
-                                onClick = { onEdit(group.key) },
-                                onLongClick = { pendingDelete = group },
-                            )
-                            .padding(14.dp),
-                        verticalAlignment = Alignment.CenterVertically,
+                            .clip(shape)
+                            .clickable { onEdit(group.key) },
+                        shape = shape,
+                        color = MaterialTheme.colorScheme.surface,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.9f)),
+                        shadowElevation = 0.dp,
                     ) {
-                        Box(
-                            Modifier.size(10.dp).clip(CircleShape)
-                                .background(courseColorFor(group.colorIndex, group.name, autoColors)),
-                        )
-                        Spacer(Modifier.size(12.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text(group.name, fontWeight = FontWeight.SemiBold)
-                            Text(
-                                group.slots.joinToString("；") {
-                                    "${dayName(it.dayOfWeek)} ${sectionsText(it.startSection, it.endSection)}"
-                                },
-                                fontSize = 12.sp,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        Row(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Box(
+                                Modifier
+                                    .width(5.dp)
+                                    .height(50.dp)
+                                    .clip(RoundedCornerShape(3.dp))
+                                    .background(courseColor.copy(alpha = 0.85f)),
                             )
-                            val extras = listOfNotNull(
-                                group.teacher.takeIf { it.isNotBlank() },
-                                group.location.takeIf { it.isNotBlank() },
-                                weeksText(group.weeks, maxOf(1, timetable.totalWeeks)),
-                            )
-                            if (extras.isNotEmpty()) {
+                            Spacer(Modifier.width(12.dp))
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text(group.name, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
                                 Text(
-                                    extras.joinToString(" · "),
-                                    fontSize = 11.sp,
+                                    group.slots.joinToString("；") {
+                                        "${dayName(it.dayOfWeek)} ${sectionsText(it.startSection, it.endSection)}"
+                                    },
+                                    fontSize = 11.5.sp,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
+                                val extras = listOfNotNull(
+                                    group.teacher.takeIf { it.isNotBlank() },
+                                    group.location.takeIf { it.isNotBlank() },
+                                    weeksText(group.weeks, maxOf(1, timetable.totalWeeks)),
+                                )
+                                if (extras.isNotEmpty()) {
+                                    Text(
+                                        extras.joinToString(" · "),
+                                        fontSize = 11.sp,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                            }
+                            Spacer(Modifier.width(8.dp))
+                            Box(
+                                modifier = Modifier
+                                    .size(36.dp)
+                                    .clip(CircleShape)
+                                    .background(MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.75f))
+                                    .border(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.25f), CircleShape)
+                                    .clickable { pendingDelete = group },
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                TrashIcon(tint = MaterialTheme.colorScheme.error, size = 17.dp)
                             }
                         }
-                        TextButton(onClick = { pendingDelete = group }) { Text("删除") }
                     }
                 }
             }
@@ -130,15 +184,17 @@ fun CourseListScreen(
     }
 
     pendingDelete?.let { group ->
-        androidx.compose.material3.AlertDialog(
+        AlertDialog(
             onDismissRequest = { pendingDelete = null },
-            title = { Text("删除课程") },
-            text = { Text("确定删除「${group.name}」？") },
+            containerColor = MaterialTheme.colorScheme.surface,
+            shape = RoundedCornerShape(24.dp),
+            title = { Text("删除课程", fontWeight = FontWeight.SemiBold) },
+            text = { Text(Lang.tr("确定删除「${group.name}」？")) },
             confirmButton = {
                 TextButton(onClick = {
                     scope.launch { repository.deleteCourseGroup(group.key) }
                     pendingDelete = null
-                }) { Text("删除") }
+                }) { Text("删除", color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.SemiBold) }
             },
             dismissButton = { TextButton(onClick = { pendingDelete = null }) { Text("取消") } },
         )
