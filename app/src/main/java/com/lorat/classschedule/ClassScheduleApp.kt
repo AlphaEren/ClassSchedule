@@ -2,6 +2,7 @@ package com.lorat.classschedule
 
 import android.app.Application
 import com.lorat.classschedule.data.AppLog
+import com.lorat.classschedule.data.ClassReminderScheduler
 import com.lorat.classschedule.data.ScheduleRepository
 import com.lorat.classschedule.data.SchoolMemory
 
@@ -15,5 +16,6 @@ class ClassScheduleApp : Application() {
         AppLog.init(this)
         AppLog.i("App", "应用启动")
         runCatching { AppLog.logTimetable(repository.timetable.value) }
+        runCatching { ClassReminderScheduler.reschedule(this) }
     }
 }

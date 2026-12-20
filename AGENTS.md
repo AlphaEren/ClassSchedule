@@ -34,7 +34,7 @@ $adb="C:\Users\Lorat\Android\Sdk\platform-tools\adb.exe"   # 模拟器 AVD: clas
   - `MINOR`：一个功能批次（例如 0.3.0 = 分享长图 + English + 顶栏收起）；
   - `PATCH`：只修 bug / 文案 / 性能，例如 `0.3.1`；
   - `MAJOR`：1.0 起出现破坏性数据或 UI 大改才动。
-- **`versionCode` 每次发布 +1**（等于第几个发布），与 tag 顺序一致；现在 0.7.0 / versionCode 9。
+- **`versionCode` 每次发布 +1**（等于第几个发布），与 tag 顺序一致；现在 0.8.0 / versionCode 10。
 - 改版本只改 `app/build.gradle.kts` 的 `versionCode` / `versionName`；关于页从 `PackageManager` 读，不用改。
 - 发布流程：单测 + release 装机自测 → 改版本号 → 更新 `PROGRESS.md` → commit（中文）→
   `git tag vX.Y.Z` → push（分支 + tag）→ `gh release create vX.Y.Z app/build/outputs/apk/release/app-release.apk --title vX.Y.Z --notes ...`
@@ -53,6 +53,8 @@ $adb="C:\Users\Lorat\Android\Sdk\platform-tools\adb.exe"   # 模拟器 AVD: clas
 
 - 翻周：标题 `‹ 第N周 ▾ ›` 单步 + 课表区左右滑动（一页一周）。滑动是**自己实现的**
   （`detectHorizontalDragGestures` + `userScrollEnabled = false`）：Pager 自带「拖动 + 惯性」会一次翻两页。
+- 新增（0.8.0）：今日页（`TodayScreen`/`TodayAgenda`）、`.ics` 导出（`IcsIo`）、分享口令（`ShareCode`，`CS1:` 前缀）、
+  上课提醒（`ClassReminder` + AlarmManager/通知/开机重排，全局设置「提醒」分组）、下一节课小部件（`NextClassWidgetProvider`）。共享口令在「导入课表 → 粘贴文本」里可直接识别。
 - 本地日志：`data/AppLog.kt`（只写文件、不联网）。位置 `/sdcard/Android/data/<包名>/files/logs/classschedule-<日期>.log`，
   按天一个、保留 7 个；启动时写会话头（版本/机型/WebView）、内置浏览器的报错与 DOM 探针、静默更新与导入结果，
   并捕获未处理异常的堆栈。**不写课程名/老师/地点**；网址经 `redactUrl` 只留 `scheme://host/第一段/…`（查询串会丢掉）。

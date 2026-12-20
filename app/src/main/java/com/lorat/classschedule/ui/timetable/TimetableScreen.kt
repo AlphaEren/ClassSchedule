@@ -98,7 +98,9 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.PlatformTextStyle
@@ -117,7 +119,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.lorat.classschedule.data.DayShortNames
 import com.lorat.classschedule.data.AppLog
+import com.lorat.classschedule.data.IcsIo
 import com.lorat.classschedule.data.ScheduleRepository
+import com.lorat.classschedule.data.ShareCode
 import com.lorat.classschedule.data.TimetableExtractor
 import com.lorat.classschedule.data.currentWeekOf
 import com.lorat.classschedule.data.courseGroups
@@ -153,6 +157,7 @@ import com.lorat.classschedule.ui.icons.ChevronRightIcon
 import com.lorat.classschedule.ui.icons.ExportIcon
 import com.lorat.classschedule.ui.icons.ImportIcon
 import com.lorat.classschedule.ui.icons.MoreCircleIcon
+import com.lorat.classschedule.ui.rememberIcsExporter
 import com.lorat.classschedule.ui.rememberTimetableExporter
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -182,6 +187,7 @@ fun TimetableScreen(
     onManualUpdate: () -> Unit,
     onAbout: () -> Unit,
     onOpenTimetableList: () -> Unit,
+    onOpenToday: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     // 只有一屏 7 列 + 4 个顶部图标，系统字体调到 1.5x 以上会把网格挤坏：
@@ -203,6 +209,7 @@ fun TimetableScreen(
             onManualUpdate = onManualUpdate,
             onAbout = onAbout,
             onOpenTimetableList = onOpenTimetableList,
+            onOpenToday = onOpenToday,
             modifier = modifier,
         )
     }
@@ -222,6 +229,7 @@ private fun TimetableScreenContent(
     onManualUpdate: () -> Unit,
     onAbout: () -> Unit,
     onOpenTimetableList: () -> Unit,
+    onOpenToday: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: TimetableViewModel = viewModel { TimetableViewModel(repository) },
 ) {
@@ -331,6 +339,10 @@ private fun TimetableScreenContent(
         }
     }
 
+    var shareCodeText by remember { mutableStateOf<String?>(null) }
+    val exportIcs = rememberIcsExporter(repository) { message ->
+        scope.launch { snackbarHostState.showSnackbar(Lang.tr(message)) }
+    }
     val exportTimetable = rememberTimetableExporter(repository) { message ->
         scope.launch { snackbarHostState.showSnackbar(Lang.tr(message)) }
     }
@@ -446,6 +458,7 @@ private fun TimetableScreenContent(
                         onImport = onOpenImport,
                         onExport = { showExport = true },
                         onMore = { showMore = true },
+                        onToday = onOpenToday,
                         onSubtitleClick = onOpenTimetableList,
                     )
                     HorizontalDivider(color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f))
@@ -536,6 +549,8 @@ private fun TimetableScreenContent(
             onDismiss = { showExport = false },
             onBackup = { showExport = false; exportTimetable(false) },
             onCsv = { showExport = false; exportTimetable(true) },
+            onIcs = { showExport = false; exportIcs() },
+            onShareCode = { showExport = false; shareCodeText = ShareCode.encode(timetable) },
             onShare = {
                 showExport = false
                 val snapshot = timetable
@@ -566,6 +581,10 @@ private fun TimetableScreenContent(
                 }
             },
         )
+    }
+
+    shareCodeText?.let { code ->
+        ShareCodeDialog(code = code, onDismiss = { shareCodeText = null })
     }
 
     actionCourse?.let { group ->
@@ -682,6 +701,7 @@ private fun Header(
     onImport: () -> Unit,
     onExport: () -> Unit,
     onMore: () -> Unit,
+    onToday: () -> Unit,
     onSubtitleClick: () -> Unit,
 ) {
     val tint = textOverride ?: MaterialTheme.colorScheme.onSurface
@@ -704,6 +724,18 @@ private fun Header(
                     ChevronDownIcon(tint = tint, size = 16.dp)
                 }
                 WeekStepButton(enabled = week < totalWeeks, right = true, tint = tint) { onWeekStep(1) }
+                Box(
+                    modifier = Modifier
+                        .padding(start = 4.dp)
+                        .height(24.dp)
+                        .clip(RoundedCornerShape(50))
+                        .background(accent.copy(alpha = 0.12f))
+                        .combinedClickable(onClick = onToday)
+                        .padding(horizontal = 10.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text("今日", fontSize = 11.sp, lineHeight = 11.sp, color = accent, maxLines = 1, softWrap = false)
+                }
             }
             if (subtitle.isNotBlank()) {
                 Text(
@@ -1546,6 +1578,8 @@ private fun ExportSheet(
     onDismiss: () -> Unit,
     onBackup: () -> Unit,
     onCsv: () -> Unit,
+    onIcs: () -> Unit,
+    onShareCode: () -> Unit,
     onShare: () -> Unit,
     onSave: () -> Unit,
 ) {
@@ -1557,8 +1591,10 @@ private fun ExportSheet(
             SheetRow("保存到相册", "存到相册的 Pictures/ClassSchedule，随时可找到", onSave)
             SheetRow("备份文件", "完整课表数据（JSON），可用「导入课表」还原", onBackup)
             SheetRow("Excel / CSV 文件", "与 WakeUp 课程表模板列序一致的表格", onCsv)
+            SheetRow("日历文件（.ics）", "可导入系统日历或其它日历 App", onIcs)
+            SheetRow("分享口令", "生成一段口令，对方在「导入课表」粘贴即可", onShareCode)
             Text(
-                "导出日历文件（.ics）与分享口令尚未实现。",
+                "分享口令可直接粘贴到「导入课表 → 粘贴文本」里。",
                 fontSize = 11.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = 8.dp),
@@ -1686,5 +1722,44 @@ private fun SilentUpdater(
                 loadUrl(url)
             }
         },
+    )
+}
+
+@Composable
+private fun ShareCodeDialog(code: String, onDismiss: () -> Unit) {
+    val clipboard = LocalClipboardManager.current
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = MaterialTheme.colorScheme.surface,
+        shape = RoundedCornerShape(24.dp),
+        title = { Text("分享口令", fontSize = 17.sp, fontWeight = FontWeight.SemiBold) },
+        text = {
+            Column {
+                Text(
+                    "复制后发给同学，对方在「导入课表 → 粘贴文本」里粘贴即可导入。",
+                    fontSize = 12.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(Modifier.height(10.dp))
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(
+                        code,
+                        fontSize = 11.sp,
+                        modifier = Modifier.padding(12.dp),
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = {
+                clipboard.setText(AnnotatedString(code))
+                onDismiss()
+            }) { Text("复制", fontWeight = FontWeight.SemiBold) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("关闭") } },
     )
 }

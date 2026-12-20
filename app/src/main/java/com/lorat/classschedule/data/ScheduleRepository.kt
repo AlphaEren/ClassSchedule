@@ -8,6 +8,7 @@ import com.lorat.classschedule.data.model.SectionTime
 import com.lorat.classschedule.data.model.Timetable
 import com.lorat.classschedule.data.model.TimetableStore
 import com.lorat.classschedule.data.model.defaultSectionTimes
+import com.lorat.classschedule.widget.NextClassWidgetProvider
 import com.lorat.classschedule.widget.TodayWidgetProvider
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -119,8 +120,14 @@ class ScheduleRepository(context: Context) {
         _timetable.value = value.active()
         _timetables.value = value.items
         persistNow(value)
-        // Keep the home-screen widget in step with the app.
+        // Keep the home-screen widgets and class reminders in step with the app.
+        refreshSideEffects()
+    }
+
+    private fun refreshSideEffects() {
         TodayWidgetProvider.refresh(appContext)
+        NextClassWidgetProvider.refresh(appContext)
+        ClassReminderScheduler.reschedule(appContext)
     }
 
     suspend fun save(value: Timetable) = withContext(Dispatchers.IO) {
@@ -187,7 +194,7 @@ class ScheduleRepository(context: Context) {
         appearanceSaveJob = appearanceScope.launch {
             delay(240)
             persistNow(store)
-            TodayWidgetProvider.refresh(appContext)
+            refreshSideEffects()
         }
     }
 

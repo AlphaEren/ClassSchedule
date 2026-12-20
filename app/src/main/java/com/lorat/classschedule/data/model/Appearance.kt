@@ -68,4 +68,8 @@ data class Appearance(
     val autoCheckUpdate: Boolean = true,
     /** 显示空视图图片. */
     val showEmptyImage: Boolean = true,
+    /** 上课前提醒. */
+    val classReminder: Boolean = false,
+    /** 提前多少分钟提醒. */
+    val reminderMinutes: Int = 15,
 )

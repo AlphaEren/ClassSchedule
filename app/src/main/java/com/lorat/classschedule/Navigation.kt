@@ -15,6 +15,7 @@ import com.lorat.classschedule.ui.settings.GlobalSettingsScreen
 import com.lorat.classschedule.ui.settings.ScheduleSettingsScreen
 import com.lorat.classschedule.ui.settings.SectionTimesScreen
 import com.lorat.classschedule.ui.timetable.TimetableListScreen
+import com.lorat.classschedule.ui.today.TodayScreen
 import com.lorat.classschedule.ui.timetable.TimetableScreen
 import com.lorat.classschedule.ui.webimport.WebImportScreen
 
@@ -41,6 +42,14 @@ fun MainNavigation(repository: ScheduleRepository) {
             onManualUpdate = { backStack.add(WebImportRoute(auto = false)) },
             onAbout = { backStack.add(AboutRoute) },
             onOpenTimetableList = { backStack.add(TimetableListRoute) },
+            onOpenToday = { backStack.add(TodayRoute) },
+          )
+        }
+        entry<TodayRoute> {
+          TodayScreen(
+            repository = repository,
+            onBack = { backStack.removeLastOrNull() },
+            onOpenCourse = { key -> backStack.add(CourseEditRoute(key)) },
           )
         }
         entry<TimetableListRoute> {

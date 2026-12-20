@@ -2,6 +2,10 @@
 
 package com.lorat.classschedule.ui.settings
 
+import android.Manifest
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -25,10 +29,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lorat.classschedule.data.ScheduleRepository
 import com.lorat.classschedule.data.currentWeekOf
@@ -37,6 +43,8 @@ import com.lorat.classschedule.i18n.Text
 import com.lorat.classschedule.ui.components.AppSection
 import com.lorat.classschedule.ui.components.AppSwitchRow
 import com.lorat.classschedule.ui.components.AppTopBar
+import com.lorat.classschedule.data.ClassReminderScheduler
+import com.lorat.classschedule.data.ClassReminders
 import com.lorat.classschedule.ui.timetable.TimetableGrid
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -55,6 +63,16 @@ fun GlobalSettingsScreen(
     val scope = rememberCoroutineScope()
     val currentWeek = currentWeekOf(timetable)
     val previewScroll = rememberScrollState()
+    val context = LocalContext.current
+    val permissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+    ) { granted ->
+        scope.launch {
+            val cur = repository.timetable.value.appearance
+            repository.updateAppearance(cur.copy(classReminder = granted))
+            ClassReminderScheduler.reschedule(context)
+        }
+    }
 
     // 调整外观时整页淡出，露出背后的真实课表，实时看效果
     var flashPreviewing by remember { mutableStateOf(false) }
@@ -149,6 +167,42 @@ fun GlobalSettingsScreen(
                     subtitle = "打开 App 时静默刷新一次课表（需要教务登录态）",
                     checked = appearance.autoCheckUpdate,
                     onChange = { scope.launch { repository.updateAppearance(appearance.copy(autoCheckUpdate = it)) } },
+                )
+            }
+
+            AppSection("提醒") {
+                AppSwitchRow(
+                    title = "上课提醒",
+                    subtitle = "课前通过系统通知提醒",
+                    checked = appearance.classReminder,
+                    onChange = { enabled ->
+                        if (enabled && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
+                            android.content.pm.PackageManager.PERMISSION_GRANTED
+                        ) {
+                            permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                        } else {
+                            scope.launch {
+                                repository.updateAppearance(repository.timetable.value.appearance.copy(classReminder = enabled))
+                                ClassReminderScheduler.reschedule(context)
+                            }
+                        }
+                    },
+                )
+                SettingsChoiceRow(
+                    title = "提前多久提醒",
+                    options = listOf(5 to "5 分钟", 10 to "10 分钟", 15 to "15 分钟", 30 to "30 分钟"),
+                    selected = appearance.reminderMinutes,
+                    onSelect = { minutes ->
+                        scope.launch {
+                            repository.updateAppearance(repository.timetable.value.appearance.copy(reminderMinutes = minutes))
+                        }
+                    },
+                )
+                SettingsNavRow(
+                    title = "发送测试提醒",
+                    subtitle = "验证通知是否正常显示",
+                    onClick = { ClassReminders.postTest(context) },
                 )
             }
 

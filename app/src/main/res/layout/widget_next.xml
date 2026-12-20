@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_next_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_bg"
+    android:orientation="vertical"
+    android:padding="12dp">
+
+    <TextView
+        android:id="@+id/widget_next_title"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:maxLines="1"
+        android:ellipsize="end"
+        android:textColor="@color/widget_meta"
+        android:textSize="11sp"
+        android:text="@string/widget_next_label" />
+
+    <LinearLayout
+        android:id="@+id/widget_next_content"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:paddingTop="6dp">
+
+        <TextView
+            android:id="@+id/widget_next_bar"
+            android:layout_width="3dp"
+            android:layout_height="40dp"
+            android:layout_marginEnd="10dp"
+            android:background="#5B8DEF" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/widget_next_name"
+                style="@style/WidgetName"
+                android:textSize="15sp" />
+
+            <TextView
+                android:id="@+id/widget_next_time"
+                style="@style/WidgetMeta"
+                android:textSize="12sp" />
+
+            <TextView
+                android:id="@+id/widget_next_meta"
+                style="@style/WidgetMeta" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/widget_next_empty"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingTop="10dp"
+        android:paddingBottom="2dp"
+        android:textColor="@color/widget_meta"
+        android:textSize="13sp"
+        android:visibility="gone" />
+</LinearLayout>

@@ -9,6 +9,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
 import com.lorat.classschedule.data.ScheduleRepository
+import com.lorat.classschedule.data.IcsIo
 import com.lorat.classschedule.data.csvOf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -63,5 +64,32 @@ fun rememberTimetableExporter(
             asCsv = csv
             launcher.launch(suggestedFileName(if (csv) "csv" else "json"))
         }
+    }
+}
+
+/** Exports the current timetable as an RFC 5545 .ics file. */
+@Composable
+fun rememberIcsExporter(
+    repository: ScheduleRepository,
+    onResult: (String) -> Unit,
+): () -> Unit {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val launcher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("text/calendar"),
+    ) { uri ->
+        if (uri == null) {
+            onResult("已取消导出")
+            return@rememberLauncherForActivityResult
+        }
+        scope.launch {
+            val timetable = repository.timetable.value
+            val text = IcsIo.export(timetable)
+            val ok = withContext(Dispatchers.IO) { context.writeTextToUri(uri, text) }
+            onResult(if (ok) "已导出日历文件" else "导出失败")
+        }
+    }
+    return remember(launcher) {
+        { launcher.launch(suggestedFileName("ics")) }
     }
 }

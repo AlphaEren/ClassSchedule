@@ -45,6 +45,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lorat.classschedule.data.ScheduleRepository
+import com.lorat.classschedule.data.ShareCode
 import com.lorat.classschedule.data.TimetableExtractor
 import com.lorat.classschedule.data.csvToCourses
 import com.lorat.classschedule.data.model.Course
@@ -241,7 +242,7 @@ fun ImportScreen(
                     modifier = Modifier.fillMaxWidth(),
                 )
                 Text(
-                    "支持 WakeUp 课程表模板的 CSV 文本，也支持本 App 导出的 JSON 备份内容。",
+                    "支持 WakeUp 课程表模板的 CSV 文本、本 App 导出的 JSON 备份与分享口令。",
                     fontSize = 11.5.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
@@ -307,7 +308,7 @@ fun ImportScreen(
                     )
                     Spacer(Modifier.height(6.dp))
                     Text(
-                        "首字符是 { 时按备份 JSON 解析，否则按 CSV 解析。",
+                        "以 CS1: 开头时按分享口令解析，首字符是 { 时按备份 JSON 解析，否则按 CSV 解析。",
                         fontSize = 11.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -318,7 +319,17 @@ fun ImportScreen(
                     val text = pasteText.trim()
                     showPaste = false
                     if (text.isEmpty()) return@TextButton
-                    if (text.startsWith("{")) {
+                    if (ShareCode.looksLike(text)) {
+                        val shared = ShareCode.decode(text)
+                        if (shared == null) {
+                            report("分享口令无法识别")
+                        } else {
+                            scope.launch {
+                                repository.restoreBackup(ShareCode.toTimetable(shared))
+                                report("已导入口令课表（${shared.courses.size} 个时间段）")
+                            }
+                        }
+                    } else if (text.startsWith("{")) {
                         val backup = repository.decodeTimetable(text)
                         if (backup == null) {
                             report("备份内容无法识别")
