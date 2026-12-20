@@ -1,137 +1,185 @@
+<div align="center">
+
 # ClassSchedule 课表
 
-Android 课表应用 — Kotlin + Jetpack Compose 开发，外观与交互参考 WakeUp 课程表。
-支持教务导入、课表截图识别、桌面小部件、CSV / JSON 备份与丰富的显示项自定义。
+**一个轻量、好看、注重隐私的 Android 课表应用**
+教务导入 · 截图识别 · 今日页 · 上课提醒 · 桌面小部件 · 多课表
 
-![version](https://img.shields.io/badge/version-0.6.0-blue)
-![minSdk](https://img.shields.io/badge/minSdk-26-green)
-![license](https://img.shields.io/badge/license-MIT-lightgrey)
-![platform](https://img.shields.io/badge/Android-36-3DDC84)
+[![Release](https://img.shields.io/github/v/release/AlphaEren/ClassSchedule?style=flat-square&label=release&color=4F7CFF)](https://github.com/AlphaEren/ClassSchedule/releases/latest)
+[![License](https://img.shields.io/badge/license-MIT-green?style=flat-square)](LICENSE)
+[![Android](https://img.shields.io/badge/Android-8.0%2B-3DDC84?style=flat-square&logo=android&logoColor=white)](#)
+[![Kotlin](https://img.shields.io/badge/Kotlin-2.3-7F52FF?style=flat-square&logo=kotlin&logoColor=white)](#)
+[![Compose](https://img.shields.io/badge/Jetpack%20Compose-Material%203-4285F4?style=flat-square&logo=jetpackcompose&logoColor=white)](#)
+
+[**下载最新版**](https://github.com/AlphaEren/ClassSchedule/releases/latest) · [功能](#功能) · [截图](#截图) · [构建](#快速开始) · [隐私](#隐私)
+
+</div>
+
+| 课表 | 今日 | 课表管理 |
+|:---:|:---:|:---:|
+| <img src="docs/screenshots/home.webp" width="230"> | <img src="docs/screenshots/today.webp" width="230"> | <img src="docs/screenshots/timetables.webp" width="230"> |
+| `‹ 第N周 ›` 单步 + 左右滑动翻周 | 下一节课、今日课程、明日预告 | 多课表 / 多学期，历史自动归档 |
+
+| 导出与分享 | 提醒与全局设置 |
+|:---:|:---:|
+| <img src="docs/screenshots/export.webp" width="230"> | <img src="docs/screenshots/settings.webp" width="230"> |
+| 长图、CSV、JSON、`.ics`、分享口令 | 上课提醒、深色模式、英文界面 |
 
 ## 功能
 
-- **教务导入**：内置浏览器登录后自动识别课表（抓包 → 指定容器 → 表格网格 → 位置聚类），
-  一次拿到全学期课程、精确节次、单双周与开学日期
-- **图片识别**：选课表截图离线识别（ML Kit 中文 OCR，实验功能）
-- **课程管理**：手动增删改、多时间段、单双周、冲突平分显示、已上 / 剩余周数进度
-- **备注**：课程详情里直接编辑备注；支持「仅本周」和「所有周」两套独立备注，可同时存在
-- **课表**：`‹ 第N周 ›` 与左右滑动翻周、隐藏非本周课程、约 20 项外观自定义、深色模式
-- **外观实时预览**：调整课表外观时整页淡出 70%，背后显示真实课表，边调边看效果
-- **桌面小部件**：今日课程（跟随深色模式）
-- **导出**：CSV、JSON 备份与恢复，课表长图分享 / 保存到相册
-- **日志**：本地文件日志（不联网），不记录课程名 / 老师 / 地点，网址会做脱敏
+### 课表
 
-## 截图
+- **翻周**：标题 `‹ 第N周 ›` 单步切换，课表区域左右滑动一页一周；顶栏可上下收起，内容区更高
+- **课程展示**：多时间段分组、单双周、跨节次、真实冲突左右平分并标三角；同门课程同一颜色，不同课程颜色不重复
+- **非本周**：默认淡显 + 带边框的「非本周」标签，可一键隐藏非本周课程
+- **空课表**：未导入时显示引导卡片，可导入教务、手动添加或直接载入示例课表
+- **外观**：约 20 项可调（格子样式、透明度、节次行高、留白、周六日、模糊等），在课表设置里实时预览
+- **主题**：浅色 / 深色 / 跟随系统
 
-> 截图整理中。当前版本效果可在 [Releases](https://github.com/AlphaEren/ClassSchedule/releases) 页面的安装包中查看。
+### 课程管理
+
+- 手动添加、编辑、删除课程；多时间段、单双周、备注（支持「仅本周」和「所有周」两套独立备注）
+- 长按课表空格子，直接按该格星期 / 节次新建课程
+- 课程详情展示「共 x 周 · 已上 y 周 · 剩 z 周」进度
+- 课程列表支持搜索、按星期筛选
+
+### 导入
+
+- **学校教务导入**：内置浏览器登录后自动识别，5 级管线
+  `接口抓包 → 课表格子 → 指定容器 → 表格网格 → 位置聚类`
+  一次拿到全学期课程、精确节次、单双周、当前周与开学日期；识别不出自动重试「查询 / 我的课表」
+- **图片识别**：选择课表截图，ML Kit 中文 OCR 离线识别（实验功能，导入前可核对列表，原文可展开）
+- **文件导入**：Excel / CSV、JSON 备份、HTML 网页源码
+- **文本导入**：粘贴 CSV 文本、JSON 备份或分享口令
+
+### 今日与提醒
+
+- **今日页**：下一节课（含倒计时）、今日课程、明日预告；点课程直达编辑
+- **上课提醒**：课前系统通知，提前 5 / 10 / 15 / 30 分钟可选；支持发送测试通知；开机、时区 / 时间变更后自动重排
+- **桌面小部件**：「今日课程」与「下一节课」（显示当前 / 下一节、时间、地点与倒计时）
+- **导出与分享**：课表长图、保存到相册、CSV、JSON 备份、`.ics` 日历文件、分享口令（`CS1:` 前缀，粘贴到导入页即可）
+
+### 多课表与数据
+
+- 多课表 / 多学期管理：新建空白课表、复制、重命名、删除、切换到任意一份
+- 手动导入新课表时旧内容自动存入历史（最多保留 20 份），随时切回复用
+- 本地 JSON 存储 + 自动从旧版本迁移；所有数据只保存在设备上，卸载即删除
+
+### 语言
+
+- 简体中文 / English / 跟随系统，设置即时生效
 
 ## 快速开始
 
-要求 **JDK 17**、**Android SDK 36**，Gradle 用仓库自带的 `gradlew` 即可。
+环境要求：**JDK 17**、**Android SDK 36**，构建脚本使用仓库内的 `gradlew`。
 
 ```bash
 git clone https://github.com/AlphaEren/ClassSchedule.git
 cd ClassSchedule
 
-# 本地 SDK 路径（也可以用全局 SDK 配置）
+# 本地 Android SDK 路径
 echo "sdk.dir=/path/to/Android/Sdk" > local.properties
-
-# 签名（发布包才需要；不要提交到仓库）
-# release.jks 放项目根目录，签名配置从 local.properties 读取
 ```
 
 ```bash
 ./gradlew :app:assembleDebug      # 调试包
-./gradlew :app:testDebugUnitTest  # 单元测试（46 个）
+./gradlew :app:testDebugUnitTest  # 单元测试（51 个用例）
 ./gradlew :app:assembleRelease    # 发布包（R8 + 资源压缩）
 ```
 
-`release.jks`、`local.properties`、`PROGRESS.md`、`snapshots/` 已在 `.gitignore` 中，不会入库。
+> `release.jks`、`local.properties`、`PROGRESS.md`、`snapshots/` 已加入 `.gitignore`，不会入库。
+> 发布包只包含 `arm64-v8a` 与 `x86_64`，Android 8.0（API 26）及以上可安装。
 
-## 项目结构
+## 工程结构
 
 ```
 app/src/main/java/com/lorat/classschedule/
-├── data/            # 数据层：模型、仓库、导入解析、OCR、CSV、日志
-│   ├── TimetableExtractor.kt   # 网页 / JSON → 课表模型（核心识别规则）
+├── data/                 # 模型 / 仓库 / 导入解析 / OCR / 日历 / 分享口令 / 提醒 / 日志
+│   ├── TimetableExtractor.kt   # 网页 / JSON → 课表模型（5 级识别管线）
 │   ├── OcrTimetable.kt         # 截图 OCR → 课表
-│   ├── ScheduleRepository.kt   # 课表读写（JSON 持久化）
-│   └── TimetableLayout.kt      # 格子排布（冲突平分、跨节）
+│   ├── ScheduleRepository.kt   # 课表读写与多课表存储（JSON）
+│   ├── TodayAgenda.kt          # 今日 / 明日 / 下一节课
+│   ├── IcsIo.kt                # .ics 日历导出
+│   ├── ShareCode.kt            # CS1: 分享口令编解码
+│   ├── ClassReminder.kt        # 上课提醒通知与 AlarmManager 调度
+│   └── AppLog.kt               # 本地脱敏日志
 ├── ui/
-│   ├── NetSniffer.kt           # 内置浏览器抓包（installJs）
-│   ├── TimetableImage.kt       # 课表长图渲染 / 保存相册
-│   ├── timetable/              # 课表主页、格子、日期栏
-│   ├── course/                 # 课程编辑、详情面板、课程列表
-│   ├── imports/                # 截图识别
-│   └── webimport/              # 教务导入流程
-├── widget/          # 桌面小部件（RemoteViews）
-├── i18n/            # 中文文案 → English 映射（Lang.tr / EnStrings）
-└── theme/           # 主题、深色模式
+│   ├── components/             # AppUI 统一组件（顶部栏、卡片、按钮、输入框）
+│   ├── timetable/              # 课表主页、格子、日期栏、课表管理
+│   ├── today/                  # 今日页
+│   ├── course/                 # 课程列表 / 编辑 / 详情
+│   ├── imports/                # 导入页（CSV / JSON / 图片 / 文本）
+│   ├── settings/               # 全局设置、课表设置、上课时间
+│   ├── webimport/              # 学校教务导入流程
+│   ├── NetSniffer.kt           # 内置浏览器抓包脚本
+│   └── TimetableImage.kt       # 课表长图渲染 / 保存相册
+├── widget/               # 桌面小部件（RemoteViews）
+├── i18n/                 # 中文 → English 文案映射
+└── theme/                # 主题与深色模式
 
-tools/js-harness/    # 桌面上跑识别 JS 用例（无头 Chrome，不用模拟器）
-docs/                # 设计 / 参考文档
+tools/js-harness/         # 不用模拟器的识别回归（无头 Chrome + 脱敏样例）
+docs/                     # 参考文档与 README 截图
 ```
 
-## 教务导入（实现原理）
+## 教务导入原理
 
-1. 内置浏览器（WebView）加载教务页面，用户自己登录；
-2. 注入抓包脚本，收集 XHR / 页面 HTML；
-3. `TimetableExtractor.kt` 解析：
-   - 表格结构 → 找课表容器 → 提取单元格文本（课程名 / 教师 / 周次 / 教室）→ 位置聚类定节次；
-   - XHR 返回 JSON → 按字段别名（课程名、星期、节次、周次位图、开始日期）解析；
-4. 结果写入本地 JSON，之后每次打开静默更新。
+1. 内置 WebView 打开学校教务页面，用户自己登录；
+2. 注入抓包脚本收集 XHR / 页面 HTML；
+3. `TimetableExtractor.kt` 按顺序尝试 5 种识别方式：
+   - **接口抓包**：XHR 返回 JSON，按字段别名解析课程、节次、周次、当前周与开学日期；
+   - **课表格子 / 指定容器 / 表格网格**：定位课表表格并提取单元格（课程名 / 教师 / 周次 / 教室）；
+   - **位置聚类**：没有标准表格时按文字坐标归纳行列；
+4. 结果写入本地 JSON，之后每次打开静默更新；手动导入会把旧课表存入历史。
 
-**导入失败时**：先用 `tools/js-harness` 在电脑上复现（见下），确认是「没抓到数据」还是「抓到但解析规则不匹配」；
-提 issue 时附**脱敏后**的 JSON / 截图，不要带真实学号、姓名、校名。
+**导入失败排查**：优先用 `tools/js-harness` 在电脑上复现，区分「没抓到数据」还是「抓到但解析规则不匹配」。
+提 issue 时请附**脱敏后**的 JSON / 截图，不要带真实学号、姓名、校名、教室号。
 
 ## 图片识别（OCR）
 
-- 基于 ML Kit 中文 OCR，离线识别课表截图；
-- 目前是实验功能，识别率受截图分辨率、表格边框、文字排版影响；
-- 入口：导入 → 图片识别。
+- 基于 ML Kit 中文 OCR，完全离线；
+- 使用词级坐标、表头星期行、节次刻度切行带、同格多课拆分；无节次刻度时按纵坐标聚类兜底；
+- 目前为实验功能，结果受截图分辨率与排版影响，导入前请核对识别列表。
 
 ## 识别回归（tools/js-harness）
 
-把 `TimetableExtractor.kt` 的 `RAW_SCRAPER_JS` 和 `NetSniffer.kt` 的 `installJs` 抽出来，
-注入 `cases/*.html`，用无头 Chrome 跑一遍并打印识别结果。
+把识别 JS 注入 `cases/*.html`，用无头 Chrome 跑一遍并打印识别结果，无需模拟器。
 
 ```powershell
 cd tools/js-harness
-.\cases.ps1                                              # 生成测试页面（改用例时才需要）
-powershell -ExecutionPolicy Bypass -File .\run.ps1       # 全部用例
-powershell -ExecutionPolicy Bypass -File .\run.ps1 -filter "b_*"  # 只跑匹配用例
+powershell -ExecutionPolicy Bypass -File .\run.ps1
+powershell -ExecutionPolicy Bypass -File .\run.ps1 -filter "b_*"
 ```
 
-10 个用例覆盖：标准表格（a_kbtable）、卡片网格（b_boxes）、jwglxt（c_jwglxt）、非课表（d_none）、
-竖排节次（e_stacked）、无表头（f_nodays）、一格多课（g_multi）、XHR 数据（h_xhr）、
-真实教务 SaaS（i_exesac，已脱敏）、kbpro SPA（j_kbpro）。详细期望见 `tools/js-harness/README.md`。
+10 个用例覆盖：标准表格、卡片网格、jwglxt、非课表、竖排节次、无表头、一格多课、XHR 数据、教务 SaaS、kbpro SPA。
+详细期望见 [`tools/js-harness/README.md`](tools/js-harness/README.md)。
 
 ## 隐私
 
-- 教务导入在本机完成，不上传账号密码；
-- 本地日志只写文件、不联网，不记录课程名 / 老师 / 地点；
-- 收集问题用例时请脱敏（校名、姓名、学号、教室号）；
-- `release.jks` 和任何密钥文件都不入库，CI 里用 Secret 注入。
+- 教务导入与应用使用全部在本机完成，不上传账号密码与课表；
+- 数据以 JSON 保存在 App 私有目录，卸载即删除；
+- 本地日志只写文件、不联网，不记录课程名 / 老师 / 地点，网址会做脱敏（去掉查询串）；
+- 问题反馈 / 日志中不包含学校与个人信息；收集问题用例时请自行脱敏；
+- `release.jks` 与任何密钥都不会入库。
 
 ## 构建与发布
 
-- 版本号规则：语义化 `MAJOR.MINOR.PATCH`，1.0 之前都是 `0.x.y`；`versionCode` 每次发布 +1；
-- 发布流程：单测 → release 装机自测 → 改 `app/build.gradle.kts` 的版本号 →
-  commit → `git tag vX.Y.Z` → push → `gh release create` 附 `app-release.apk`；
-- release 包只含 `arm64-v8a` + `x86_64`；R8 + 资源压缩已开启（keep 规则见 `app/proguard-rules.pro`）。
+- 版本号：语义化 `MAJOR.MINOR.PATCH`，1.0 之前为 `0.x.y`；`versionCode` 每次发布 +1；
+- 流程：单测 → release 装机自测 → 改 `app/build.gradle.kts` → commit（中文）→ `git tag vX.Y.Z` →
+  push → `gh release create` 附 `app-release.apk`；
+- Release 说明按「新增 / 优化 / 修复」分组；R8 + 资源压缩已开启（keep 规则见 `app/proguard-rules.pro`）。
 
 ## 贡献
 
-- `feature/*` 新功能、`fix/*` 修复、`release/*` 发布准备；
-- 提交信息用中文、写清楚改了什么；
-- 新增教务系统适配时，请同时补 `tools/js-harness` 用例和脱敏样例；
+- 新功能 `feature/*`，修复 `fix/*`，发布准备 `release/*`；
+- 提交信息用中文，写清楚改了什么；
+- 适配新教务系统时请同时补 `tools/js-harness` 用例和脱敏样例；
 - PR 前跑一遍 `:app:testDebugUnitTest`。
 
 ## 常见问题
 
-- **导入后课表全堆在一起**：多半是节次字段没识别到，检查该教务系统的节次字段名；
-- **周次偏移**：部分系统周次位图第 0 位是「开学前那周」，需要忽略；
-- **跨节识别成单节**：检查该学校的节次时间表（`ClassTimePatterns`）是否匹配；
+- **导入后课程挤在一起**：多半是节次字段没识别到，可在「上课时间」里手动调整节次时间；
+- **周次偏移**：部分系统周次位图第 0 位是开学前那一周，需要忽略；
+- **跨节识别成单节**：检查教务系统的节次时间字段是否与识别规则匹配；
 - **日志在哪**：`/sdcard/Android/data/com.lorat.classschedule/files/logs/`，按天保存最近 7 天。
 
 ## 许可证
