@@ -71,5 +71,5 @@ $adb="C:\Users\Lorat\Android\Sdk\platform-tools\adb.exe"   # 模拟器 AVD: clas
 
 ## 已知限制
 
-多课表切换、`.ics`/分享口令导出、其它系统的「大节」兜底、更多小部件样式均未做。
+其它系统的「大节」兜底、更多小部件样式、ICS 导入均未做。
 校园网直连在本机不通，「App 自动更新」未在真实网络下复现。
