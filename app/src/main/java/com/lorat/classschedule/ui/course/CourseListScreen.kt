@@ -22,12 +22,10 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -51,6 +49,8 @@ import com.lorat.classschedule.i18n.Lang
 import com.lorat.classschedule.i18n.Text
 import com.lorat.classschedule.ui.autoColorMap
 import com.lorat.classschedule.ui.components.AppButton
+import com.lorat.classschedule.ui.components.AppConfirmDialog
+import com.lorat.classschedule.ui.components.AppTextField
 import com.lorat.classschedule.ui.components.AppOutlinedButton
 import com.lorat.classschedule.ui.components.AppTopBar
 import com.lorat.classschedule.ui.components.TopActionButton
@@ -71,6 +71,15 @@ fun CourseListScreen(
     val autoColors = remember(timetable.courses) { autoColorMap(timetable.courses.map { it.name }) }
     val scope = rememberCoroutineScope()
     var pendingDelete by remember { mutableStateOf<CourseGroup?>(null) }
+    var query by remember { mutableStateOf("") }
+    val filtered = remember(groups, query) {
+        val q = query.trim()
+        if (q.isEmpty()) groups else groups.filter { g ->
+            listOf(g.name, g.teacher, g.location, weeksText(g.weeks, maxOf(1, timetable.totalWeeks)))
+                .any { it.contains(q, ignoreCase = true) } ||
+                g.slots.any { "${dayName(it.dayOfWeek)} ${sectionsText(it.startSection, it.endSection)}".contains(q, ignoreCase = true) }
+        }
+    }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -112,12 +121,30 @@ fun CourseListScreen(
                 }
             }
         } else {
-            LazyColumn(
-                modifier = Modifier.fillMaxSize().padding(padding),
-                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                items(groups, key = { it.key }) { group ->
+            Column(Modifier.fillMaxSize().padding(padding)) {
+                AppTextField(
+                    value = query,
+                    onValueChange = { query = it },
+                    label = "搜索课程",
+                    placeholder = "课程名 / 老师 / 地点",
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
+                )
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                if (filtered.isEmpty()) {
+                    item {
+                        Text(
+                            "没有匹配的课程",
+                            fontSize = 13.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(vertical = 24.dp),
+                        )
+                    }
+                }
+                items(filtered, key = { it.key }) { group ->
                     val courseColor = courseColorFor(group.colorIndex, group.name, autoColors)
                     val shape = RoundedCornerShape(18.dp)
                     Surface(
@@ -179,24 +206,21 @@ fun CourseListScreen(
                         }
                     }
                 }
+                }
             }
         }
     }
 
     pendingDelete?.let { group ->
-        AlertDialog(
-            onDismissRequest = { pendingDelete = null },
-            containerColor = MaterialTheme.colorScheme.surface,
-            shape = RoundedCornerShape(24.dp),
-            title = { Text("删除课程", fontWeight = FontWeight.SemiBold) },
-            text = { Text(Lang.tr("确定删除「${group.name}」？")) },
-            confirmButton = {
-                TextButton(onClick = {
-                    scope.launch { repository.deleteCourseGroup(group.key) }
-                    pendingDelete = null
-                }) { Text("删除", color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.SemiBold) }
+        AppConfirmDialog(
+            title = "删除课程",
+            message = Lang.tr("确定删除「${group.name}」？"),
+            confirmText = "删除",
+            onConfirm = {
+                scope.launch { repository.deleteCourseGroup(group.key) }
+                pendingDelete = null
             },
-            dismissButton = { TextButton(onClick = { pendingDelete = null }) { Text("取消") } },
+            onDismiss = { pendingDelete = null },
         )
     }
 }

@@ -74,9 +74,10 @@ fun SettingsSliderRow(
     value: Int,
     range: IntRange,
     suffix: String = "",
+    step: Int = 1,
     onChange: (Int) -> Unit,
 ) {
-    AppSliderRow(title = title, value = value, range = range, suffix = suffix, onChange = onChange)
+    AppSliderRow(title = title, value = value, range = range, suffix = suffix, step = step, onChange = onChange)
 }
 
 @Composable

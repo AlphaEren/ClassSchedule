@@ -37,6 +37,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
@@ -49,6 +50,7 @@ import androidx.compose.material3.Button
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.material3.Card
 import com.lorat.classschedule.ui.components.AppButton
+import com.lorat.classschedule.ui.components.AppConfirmDialog
 import com.lorat.classschedule.ui.components.AppOutlinedButton
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -99,6 +101,7 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -163,6 +166,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
 import kotlinx.coroutines.withContext
 import java.time.Duration
 import java.time.LocalDate
@@ -657,20 +661,18 @@ private fun TimetableScreenContent(
     }
 
     pendingDelete?.let { group ->
-        AlertDialog(
-            onDismissRequest = { pendingDelete = null },
-            title = { Text("删除课程") },
-            text = { Text("确定删除「${group.name}」的全部 ${group.slots.size} 个时间段吗？") },
-            confirmButton = {
-                TextButton(onClick = {
-                    scope.launch {
-                        repository.deleteCourseGroup(group.key)
-                        snackbarHostState.showSnackbar(Lang.tr("已删除「${group.name}」"))
-                    }
-                    pendingDelete = null
-                }) { Text("删除") }
+        AppConfirmDialog(
+            title = "删除课程",
+            message = "确定删除「${group.name}」的全部 ${group.slots.size} 个时间段吗？",
+            confirmText = "删除",
+            onConfirm = {
+                scope.launch {
+                    repository.deleteCourseGroup(group.key)
+                    snackbarHostState.showSnackbar(Lang.tr("已删除「${group.name}」"))
+                }
+                pendingDelete = null
             },
-            dismissButton = { TextButton(onClick = { pendingDelete = null }) { Text("取消") } },
+            onDismiss = { pendingDelete = null },
         )
     }
 }
@@ -707,35 +709,43 @@ private fun Header(
     val tint = textOverride ?: MaterialTheme.colorScheme.onSurface
     val muted = textOverride?.copy(alpha = 0.7f) ?: MaterialTheme.colorScheme.onSurfaceVariant
     val accent = textOverride ?: MaterialTheme.colorScheme.primary
+    val narrow = LocalConfiguration.current.screenWidthDp < 380 || LocalConfiguration.current.fontScale > 1.15f
+    val iconSize = if (narrow) 34.dp else 38.dp
+    val stepSize = if (narrow) 28.dp else 32.dp
+    val titleSize = if (narrow) 19 else 21
     Row(
-        modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 6.dp, top = 6.dp),
+        modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 10.dp, top = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(date, fontSize = 10.sp, color = muted, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
+        Box(
+            modifier = Modifier
+                .height(24.dp)
+                .clip(RoundedCornerShape(50))
+                .background(accent.copy(alpha = 0.12f))
+                .combinedClickable(onClick = onToday)
+                .padding(horizontal = 10.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text("今日", fontSize = 11.sp, lineHeight = 11.sp, color = accent, maxLines = 1, softWrap = false)
+        }
+    }
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 6.dp, top = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            Text(date, fontSize = 10.sp, color = muted, fontWeight = FontWeight.Medium)
             Row(verticalAlignment = Alignment.CenterVertically) {
-                WeekStepButton(enabled = week > 1, right = false, tint = tint) { onWeekStep(-1) }
+                WeekStepButton(size = stepSize, enabled = week > 1, right = false, tint = tint) { onWeekStep(-1) }
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier.clip(RoundedCornerShape(6.dp)).combinedClickable(onClick = onWeekClick),
                 ) {
-                    Text("第 $week 周", fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                    Text("第 $week 周", fontSize = titleSize.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
                     Spacer(Modifier.width(4.dp))
                     ChevronDownIcon(tint = tint, size = 16.dp)
                 }
-                WeekStepButton(enabled = week < totalWeeks, right = true, tint = tint) { onWeekStep(1) }
-                Box(
-                    modifier = Modifier
-                        .padding(start = 4.dp)
-                        .height(24.dp)
-                        .clip(RoundedCornerShape(50))
-                        .background(accent.copy(alpha = 0.12f))
-                        .combinedClickable(onClick = onToday)
-                        .padding(horizontal = 10.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text("今日", fontSize = 11.sp, lineHeight = 11.sp, color = accent, maxLines = 1, softWrap = false)
-                }
+                WeekStepButton(size = stepSize, enabled = week < totalWeeks, right = true, tint = tint) { onWeekStep(1) }
             }
             if (subtitle.isNotBlank()) {
                 Text(
@@ -746,10 +756,10 @@ private fun Header(
                 )
             }
         }
-        HeaderButton(onAddCourse) { AddCircleIcon(tint = tint) }
-        HeaderButton(onImport) { ImportIcon(tint = tint) }
-        HeaderButton(onExport) { ExportIcon(tint = tint) }
-        HeaderButton(onMore) { MoreCircleIcon(tint = tint) }
+        HeaderButton(size = iconSize, onClick = onAddCourse) { AddCircleIcon(tint = tint, size = iconSize - 14.dp) }
+        HeaderButton(size = iconSize, onClick = onImport) { ImportIcon(tint = tint, size = iconSize - 14.dp) }
+        HeaderButton(size = iconSize, onClick = onExport) { ExportIcon(tint = tint, size = iconSize - 14.dp) }
+        HeaderButton(size = iconSize, onClick = onMore) { MoreCircleIcon(tint = tint, size = iconSize - 14.dp) }
     }
     // 只有「未设置开学日期」的提示或「回到本周」出现时才占这一行，避免顶栏变高
     if (progress.isNotBlank() || !isCurrentWeek) {
@@ -799,25 +809,26 @@ private fun Header(
 }
 
 @Composable
-private fun HeaderButton(onClick: () -> Unit, icon: @Composable () -> Unit) {
+private fun HeaderButton(size: Dp = 40.dp, onClick: () -> Unit, icon: @Composable () -> Unit) {
     Box(
-        modifier = Modifier.size(40.dp).clip(CircleShape).combinedClickable(onClick = onClick),
+        modifier = Modifier.size(size).clip(CircleShape).combinedClickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) { icon() }
 }
 
 /** ‹ › 快速翻周；到头了就把箭头淡掉。 */
 @Composable
-private fun WeekStepButton(enabled: Boolean, right: Boolean, tint: Color, onClick: () -> Unit) {
+private fun WeekStepButton(size: Dp = 34.dp, enabled: Boolean, right: Boolean, tint: Color, onClick: () -> Unit) {
     Box(
         modifier = Modifier
-            .size(34.dp)
+            .size(size)
             .clip(CircleShape)
             .combinedClickable(onClick = { if (enabled) onClick() }),
         contentAlignment = Alignment.Center,
     ) {
         val color = if (enabled) tint else tint.copy(alpha = 0.22f)
-        if (right) ChevronRightIcon(tint = color) else ChevronLeftIcon(tint = color)
+        val icon = (size - 14.dp).coerceAtLeast(14.dp)
+        if (right) ChevronRightIcon(tint = color, size = icon) else ChevronLeftIcon(tint = color, size = icon)
     }
 }
 
@@ -1224,38 +1235,56 @@ private fun CourseCell(
                 parityLabel(group.weeks, totalWeeks)?.let { add(it) }
             }
             val showMarks = marks.isNotEmpty() && span >= 2 && innerHeight > 62f
-            val metaFont = (appearance.fontSize - 3).coerceAtLeast(8).toFloat()
-            // 地点这类灰字最多给 3 行；卡片够高才放得下
-            val locationLines = when {
-                innerHeight >= 150f -> 3
-                innerHeight >= 100f -> 2
-                else -> 1
-            }
-            val metaReserve = if (metaCount == 0) {
-                0f
-            } else {
-                metaFont * 1.45f * (metaCount + if (showLocationText) (locationLines - 1) else 0)
-            }
+            val nameFontBase = (appearance.fontSize - 1).coerceAtLeast(9).toFloat()
+            val fontScale = LocalDensity.current.fontScale
+            // 一行至少能放下 4 个汉字：列窄时自动缩小字号
+            val nameFont = minOf(nameFontBase, innerWidth / (4.05f * fontScale)).coerceAtLeast(7.5f)
+            val nameLineHeight = nameFont + 1.5f
             val noteText = note.trim()
             val showNote = noteText.isNotEmpty() && innerHeight > 52f
-            val nameBudget = (innerHeight - metaReserve -
-                if (showMarks) 16f else 0f -
-                if (showNote) 21f else 0f).coerceAtLeast(12f)
-            // 行高固定用设置字号算，卡片之间才对齐；字号统一用设置字号，不按名字长短缩，
-            // 否则同一屏里有的卡 13sp、有的卡 7sp，看着乱、小字也难认
-            val nameLineHeight = appearance.fontSize + 1.5f
-            val nameLinesWanted = when {
-                nameBudget >= nameLineHeight * 3f -> 3
-                nameBudget >= nameLineHeight * 2f -> 2
-                else -> 1
+            val fixedHeight = (if (showMarks) 16f else 0f) + (if (showNote) 21f else 0f)
+            fun textUnits(text: String): Float =
+                text.sumOf { ch -> if (ch.code > 127) 1.0 else 0.58 }.toFloat().coerceAtLeast(1f)
+            fun linesAt(text: String, fontSp: Float): Int {
+                val capacity = (innerWidth / (fontSp * fontScale) * 0.92f).coerceAtLeast(1f)
+                return kotlin.math.ceil(textUnits(text) / capacity).toInt().coerceAtLeast(1)
             }
-            // 全屏统一一个字号，最多两行；比设置字号小 1sp，让 8 字左右的课名也能排下
-            val nameFont = (appearance.fontSize - 1).coerceAtLeast(9).toFloat()
-            // 用固定高度的块卡住名字区，minLines 的空行会用字体默认行高（比这里的行高小），
-            // 只有 1 行的课就会比别的课少几像素，灰字也就不齐了
+            val desiredNameLines = linesAt(group.name, nameFont).coerceIn(1, 4)
+            val metaBase = (appearance.fontSize - 3).coerceAtLeast(8).toFloat()
+            val locationText = "@${group.location}"
+            var chosenMeta = metaBase
+            var chosenLocLines = 1
+            var chosenNameLines = desiredNameLines
+            var found = false
+            var requiredNameLines = desiredNameLines
+            for (pass in 0..1) {
+                var f = metaBase
+                while (f >= 5.5f) {
+                    val locLines = if (showLocationText) linesAt(locationText, f) else 0
+                    val metaLines = (if (showTimeText) 1 else 0) + (if (showTeacherText) 1 else 0) + locLines
+                    val metaHeight = metaLines * f * 1.4f * fontScale
+                    val budget = innerHeight - fixedHeight - metaHeight
+                    val nameFit = kotlin.math.floor(budget / (nameLineHeight * fontScale)).toInt()
+                    if (nameFit >= requiredNameLines) {
+                        chosenMeta = f
+                        chosenLocLines = locLines.coerceAtLeast(1)
+                        chosenNameLines = requiredNameLines
+                        found = true
+                        break
+                    }
+                    f -= 0.5f
+                }
+                if (found) break
+                requiredNameLines = 1
+            }
+            if (!found) {
+                chosenMeta = 5.5f
+                chosenLocLines = if (showLocationText) linesAt(locationText, chosenMeta) else 1
+                chosenNameLines = 1
+            }
             val nameBlockHeight = with(LocalDensity.current) {
-                (nameLineHeight * nameLinesWanted).sp.toDp()
-            } + 10.dp
+                (nameLineHeight * chosenNameLines).sp.toDp()
+            } + 4.dp
 
             Column(Modifier.fillMaxSize()) {
                 Box(Modifier.fillMaxWidth().height(nameBlockHeight)) {
@@ -1269,24 +1298,26 @@ private fun CourseCell(
                         style = LocalTextStyle.current.copy(
                             platformStyle = PlatformTextStyle(includeFontPadding = false),
                         ),
-                        maxLines = nameLinesWanted,
+                        maxLines = chosenNameLines,
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
-                val metaSize = metaFont.sp
+                val metaSize = chosenMeta.sp
+                val metaLineHeight = (chosenMeta * 1.4f).sp
                 if (showTimeText) {
-                    Text(timeText(course, sectionTimes), fontSize = metaSize, color = metaText, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(timeText(course, sectionTimes), fontSize = metaSize, lineHeight = metaLineHeight, color = metaText, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 if (showTeacherText) {
-                    Text(group.teacher, fontSize = metaSize, color = metaText, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(group.teacher, fontSize = metaSize, lineHeight = metaLineHeight, color = metaText, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 if (showLocationText) {
                     Text(
-                        "@${group.location}",
+                        locationText,
                         fontSize = metaSize,
+                        lineHeight = metaLineHeight,
                         color = metaText,
-                        maxLines = locationLines,
-                        overflow = TextOverflow.Ellipsis,
+                        maxLines = Int.MAX_VALUE,
+                        overflow = TextOverflow.Clip,
                     )
                 }
                 // 备注：贴在卡片底部的小胶囊，最多 4 个字，浅白底 + 课程色字
@@ -1397,7 +1428,9 @@ private fun WeekPickerSheet(
     onSetCurrentWeek: (Int) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    var pending by remember { mutableStateOf(pageWeek) }
+    var pending by remember { mutableStateOf(currentWeek) }
+    val gridState = rememberLazyGridState(initialFirstVisibleItemIndex = ((currentWeek - 1) / 6) * 6)
+    val scope = rememberCoroutineScope()
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 28.dp)) {
             Surface(
@@ -1408,7 +1441,25 @@ private fun WeekPickerSheet(
                 shadowElevation = 0.dp,
             ) {
                 Column(Modifier.fillMaxWidth().padding(16.dp)) {
-                    Text("选择周次", fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("选择周次", fontSize = 16.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                        if (pending != currentWeek) {
+                            Box(
+                                modifier = Modifier
+                                    .height(26.dp)
+                                    .clip(RoundedCornerShape(50))
+                                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f))
+                                    .combinedClickable {
+                                        pending = currentWeek
+                                        scope.launch { gridState.animateScrollToItem(((currentWeek - 1) / 6) * 6) }
+                                    }
+                                    .padding(horizontal = 10.dp),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Text("回到本周", fontSize = 11.sp, color = MaterialTheme.colorScheme.primary, maxLines = 1)
+                            }
+                        }
+                    }
                     Text(
                         "当前周为第 $currentWeek 周 · 共 $totalWeeks 周",
                         fontSize = 12.sp,
@@ -1417,6 +1468,7 @@ private fun WeekPickerSheet(
                     Spacer(Modifier.height(12.dp))
                     LazyVerticalGrid(
                         columns = GridCells.Fixed(6),
+                        state = gridState,
                         modifier = Modifier.fillMaxWidth().height(260.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -1425,7 +1477,7 @@ private fun WeekPickerSheet(
                             val selected = w == pending
                             Box(
                                 modifier = Modifier
-                                    .height(40.dp)
+                                    .height(44.dp)
                                     .clip(RoundedCornerShape(12.dp))
                                     .background(
                                         when {
@@ -1434,21 +1486,38 @@ private fun WeekPickerSheet(
                                             else -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
                                         },
                                     )
+                                    .then(
+                                        if (w == currentWeek && !selected) {
+                                            Modifier.border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.55f), RoundedCornerShape(12.dp))
+                                        } else Modifier
+                                    )
                                     .combinedClickable(onClick = { pending = w }),
                                 contentAlignment = Alignment.Center,
                             ) {
-                                Text(
-                                    "$w",
-                                    color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
-                                    fontWeight = if (w == currentWeek) FontWeight.Bold else FontWeight.Normal,
-                                )
+                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                    Text(
+                                        "$w",
+                                        color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+                                        fontWeight = if (w == currentWeek) FontWeight.Bold else FontWeight.Normal,
+                                        fontSize = 14.sp,
+                                    )
+                                    if (w == currentWeek) {
+                                        Text(
+                                            "本周",
+                                            fontSize = 8.sp,
+                                            color = if (selected) MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.85f)
+                                                    else MaterialTheme.colorScheme.primary,
+                                            maxLines = 1,
+                                        )
+                                    }
+                                }
                             }
                         }
                     }
                     Spacer(Modifier.height(14.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
                         AppOutlinedButton(
-                            text = "把第 $pending 周设为当前周",
+                            text = "设为当前周",
                             onClick = { onSetCurrentWeek(pending) },
                             modifier = Modifier.weight(1f),
                         )
@@ -1502,7 +1571,35 @@ private fun MoreSheet(
                             steps = maxOf(0, timetable.totalWeeks - 2),
                             modifier = Modifier.weight(1f),
                         )
-                        Text("第 ${slider.toInt()} 周", fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                        Text(
+                            "第 ${slider.roundToInt()} 周" + if (slider.roundToInt() == currentWeek) "（本周）" else "",
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Medium,
+                            maxLines = 1,
+                        )
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(bottom = 2.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            "当前周：第 $currentWeek 周",
+                            fontSize = 11.5.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.weight(1f),
+                        )
+                        if (slider.roundToInt() != currentWeek) {
+                            Text(
+                                "回到本周",
+                                fontSize = 12.sp,
+                                color = MaterialTheme.colorScheme.primary,
+                                fontWeight = FontWeight.Medium,
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .combinedClickable { slider = currentWeek.toFloat() }
+                                    .padding(horizontal = 6.dp, vertical = 3.dp),
+                            )
+                        }
                     }
                     Row(
                         modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
@@ -1519,8 +1616,8 @@ private fun MoreSheet(
             Spacer(Modifier.height(10.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
                 AppOutlinedButton(
-                    text = "修改当前周",
-                    onClick = { onSetCurrentWeek(slider.toInt().coerceIn(1, maxOf(1, timetable.totalWeeks))) },
+                    text = "设为当前周",
+                    onClick = { onSetCurrentWeek(slider.roundToInt().coerceIn(1, maxOf(1, timetable.totalWeeks))) },
                     modifier = Modifier.weight(1f),
                 )
                 AppButton(

@@ -50,6 +50,7 @@ import com.lorat.classschedule.i18n.Text
 import com.lorat.classschedule.ui.components.AppButton
 import com.lorat.classschedule.ui.components.AppOutlinedButton
 import com.lorat.classschedule.ui.components.AppSection
+import com.lorat.classschedule.ui.components.AppConfirmDialog
 import com.lorat.classschedule.ui.components.AppTextField
 import com.lorat.classschedule.ui.components.AppTopBar
 import com.lorat.classschedule.ui.components.TopActionButton
@@ -202,26 +203,18 @@ fun TimetableListScreen(
     }
 
     deleteTarget?.let { target ->
-        AlertDialog(
-            onDismissRequest = { deleteTarget = null },
-            containerColor = MaterialTheme.colorScheme.surface,
-            shape = RoundedCornerShape(24.dp),
-            title = { Text("删除课表") },
-            text = {
-                Text(
-                    Lang.tr("删除「${target.semesterName.ifBlank { "课表" }}」后，它的课程和备注都会一起删掉，无法恢复。"),
-                )
+        AppConfirmDialog(
+            title = "删除课表",
+            message = Lang.tr("删除「${target.semesterName.ifBlank { "课表" }}」后，它的课程和备注都会一起删掉，无法恢复。"),
+            confirmText = "删除",
+            onConfirm = {
+                deleteTarget = null
+                scope.launch {
+                    val ok = repository.deleteTimetable(target.id)
+                    toast(if (ok) "已删除" else "最后一份课表不能删除")
+                }
             },
-            confirmButton = {
-                TextButton(onClick = {
-                    deleteTarget = null
-                    scope.launch {
-                        val ok = repository.deleteTimetable(target.id)
-                        toast(if (ok) "已删除" else "最后一份课表不能删除")
-                    }
-                }) { Text("删除", color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.SemiBold) }
-            },
-            dismissButton = { TextButton(onClick = { deleteTarget = null }) { Text("取消") } },
+            onDismiss = { deleteTarget = null },
         )
     }
 }

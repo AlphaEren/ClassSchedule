@@ -41,6 +41,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -57,6 +60,8 @@ fun AppTopBar(
     onBack: (() -> Unit)? = null,
     actions: @Composable RowScope.() -> Unit = {},
 ) {
+    val compact = LocalConfiguration.current.screenWidthDp < 360 ||
+        LocalConfiguration.current.fontScale > 1.15f
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -71,7 +76,7 @@ fun AppTopBar(
         }
         Text(
             text = title,
-            fontSize = 21.sp,
+            fontSize = if (compact) 19.sp else 21.sp,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onBackground,
             modifier = Modifier.weight(1f),
@@ -302,6 +307,7 @@ fun AppSliderRow(
     value: Int,
     range: IntRange,
     suffix: String = "",
+    step: Int = 1,
     onChange: (Int) -> Unit,
 ) {
     Column(
@@ -333,10 +339,14 @@ fun AppSliderRow(
             }
         }
         Slider(
-            value = value.toFloat(),
-            onValueChange = { onChange(it.roundToInt().coerceIn(range.first, range.last)) },
+            value = value.coerceIn(range.first, range.last).toFloat(),
+            onValueChange = { raw ->
+                val rounded = ((raw.roundToInt() + step / 2) / step) * step
+                onChange(rounded.coerceIn(range.first, range.last))
+            },
             valueRange = range.first.toFloat()..range.last.toFloat(),
-            steps = (range.last - range.first - 1).coerceAtLeast(0),
+            steps = if (step <= 1) (range.last - range.first - 1).coerceAtLeast(0)
+                    else (range.last - range.first) / step - 1,
         )
     }
 }
@@ -464,4 +474,82 @@ fun AppTextField(
             cursorColor = MaterialTheme.colorScheme.primary,
         ),
     )
+}
+
+/** 统一的确认对话框：标题 / 正文 / 右下角两个等宽按钮（不再使用系统默认的居中按钮）。 */
+@Composable
+fun AppConfirmDialog(
+    title: String,
+    message: String,
+    confirmText: String,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+    dismissText: String = "取消",
+    destructive: Boolean = true,
+) {
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false),
+    ) {
+        Surface(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 26.dp),
+            shape = RoundedCornerShape(24.dp),
+            color = MaterialTheme.colorScheme.surface,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+            shadowElevation = 6.dp,
+        ) {
+            Column(Modifier.padding(horizontal = 22.dp, vertical = 22.dp)) {
+                Text(title, fontSize = 19.sp, fontWeight = FontWeight.SemiBold)
+                Spacer(Modifier.height(10.dp))
+                Text(
+                    message,
+                    fontSize = 14.sp,
+                    lineHeight = 21.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(Modifier.height(24.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    OutlinedButton(
+                        onClick = onDismiss,
+                        modifier = Modifier.weight(1f).height(46.dp),
+                        shape = RoundedCornerShape(15.dp),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                        contentPadding = PaddingValues(horizontal = 6.dp),
+                    ) {
+                        Text(
+                            dismissText,
+                            fontSize = 14.5.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    Button(
+                        onClick = onConfirm,
+                        modifier = Modifier.weight(1f).height(46.dp),
+                        shape = RoundedCornerShape(15.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = if (destructive) MaterialTheme.colorScheme.error
+                            else MaterialTheme.colorScheme.primary,
+                            contentColor = if (destructive) MaterialTheme.colorScheme.onError
+                            else MaterialTheme.colorScheme.onPrimary,
+                        ),
+                        contentPadding = PaddingValues(horizontal = 6.dp),
+                    ) {
+                        Text(
+                            confirmText,
+                            fontSize = 14.5.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+            }
+        }
+    }
 }

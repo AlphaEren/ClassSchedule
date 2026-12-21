@@ -91,6 +91,15 @@ object ClassReminders {
             ContextCompat.checkSelfPermission(context, android.Manifest.permission.POST_NOTIFICATIONS) ==
             android.content.pm.PackageManager.PERMISSION_GRANTED
 
+    /** 系统通知总开关 + 提醒渠道是否都可用。 */
+    fun notificationsEnabled(context: Context): Boolean {
+        val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return false
+        if (!manager.areNotificationsEnabled()) return false
+        ensureChannel(context)
+        val channel = manager.getNotificationChannel(CHANNEL_ID)
+        return channel == null || channel.importance != NotificationManager.IMPORTANCE_NONE
+    }
+
     fun ensureChannel(context: Context) {
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return
         if (manager.getNotificationChannel(CHANNEL_ID) != null) return
@@ -108,12 +117,13 @@ object ClassReminders {
         return post(context, occurrence.course.name, start, end, occurrence.course.location, occurrence.course.teacher)
     }
 
-    fun postTest(context: Context) {
-        post(context, Lang.tr("示例课程"), "08:00", "08:45", Lang.tr("示例地点"), Lang.tr("张老师"))
+    fun postTest(context: Context): Boolean {
+        ensureChannel(context)
+        return post(context, Lang.tr("示例课程"), "08:00", "08:45", Lang.tr("示例地点"), Lang.tr("张老师"))
     }
 
     fun post(context: Context, name: String, start: String, end: String, location: String, teacher: String): Boolean {
-        if (!canPost(context)) return false
+        if (!canPost(context) || !notificationsEnabled(context)) return false
         ensureChannel(context)
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return false
         val body = buildString {
@@ -134,8 +144,10 @@ object ClassReminders {
             .setStyle(Notification.BigTextStyle().bigText(body))
             .setContentIntent(open)
             .setAutoCancel(true)
-        manager.notify((name + start).hashCode(), builder.build())
-        return true
+        return runCatching {
+            manager.notify((name + start).hashCode(), builder.build())
+            true
+        }.getOrDefault(false)
     }
 }
 

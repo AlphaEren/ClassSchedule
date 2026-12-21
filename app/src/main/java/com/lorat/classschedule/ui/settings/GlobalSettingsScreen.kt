@@ -3,7 +3,9 @@
 package com.lorat.classschedule.ui.settings
 
 import android.Manifest
+import android.content.Intent
 import android.os.Build
+import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.animateColorAsState
@@ -21,7 +23,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -35,12 +40,17 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lorat.classschedule.data.ScheduleRepository
 import com.lorat.classschedule.data.currentWeekOf
 import com.lorat.classschedule.data.model.DarkMode
 import com.lorat.classschedule.i18n.Text
+import com.lorat.classschedule.ui.components.AppConfirmDialog
 import com.lorat.classschedule.ui.components.AppSection
+import com.lorat.classschedule.ui.components.AppSliderRow
 import com.lorat.classschedule.ui.components.AppSwitchRow
 import com.lorat.classschedule.ui.components.AppTopBar
 import com.lorat.classschedule.data.ClassReminderScheduler
@@ -64,6 +74,31 @@ fun GlobalSettingsScreen(
     val currentWeek = currentWeekOf(timetable)
     val previewScroll = rememberScrollState()
     val context = LocalContext.current
+    val snackbarHostState = remember { SnackbarHostState() }
+    var notificationUsable by remember { mutableStateOf(false) }
+    var showNotifGuide by remember { mutableStateOf(false) }
+    val lifecycleOwner = LocalLifecycleOwner.current
+    fun refreshNotificationState() {
+        notificationUsable = ClassReminders.canPost(context) && ClassReminders.notificationsEnabled(context)
+    }
+    LaunchedEffect(Unit) { refreshNotificationState() }
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) refreshNotificationState()
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+    val openNotificationSettings = {
+        runCatching {
+            context.startActivity(
+                Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                    .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            )
+        }
+        Unit
+    }
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission(),
     ) { granted ->
@@ -71,6 +106,8 @@ fun GlobalSettingsScreen(
             val cur = repository.timetable.value.appearance
             repository.updateAppearance(cur.copy(classReminder = granted))
             ClassReminderScheduler.reschedule(context)
+            refreshNotificationState()
+            if (!granted) showNotifGuide = true
         }
     }
 
@@ -85,6 +122,15 @@ fun GlobalSettingsScreen(
         flashPreviewing = true
         delay(500)
         flashPreviewing = false
+    }
+    var lastBottomSpace by remember { mutableStateOf(appearance.extraBottomSpace) }
+    LaunchedEffect(appearance.extraBottomSpace) {
+        if (lastBottomSpace == appearance.extraBottomSpace) return@LaunchedEffect
+        lastBottomSpace = appearance.extraBottomSpace
+        delay(90)
+        previewScroll.animateScrollTo(previewScroll.maxValue)
+        delay(200)
+        previewScroll.animateScrollTo(previewScroll.maxValue)
     }
     val previewAlpha by animateFloatAsState(
         targetValue = if (flashPreviewing) 0.30f else 1f,
@@ -120,6 +166,7 @@ fun GlobalSettingsScreen(
             modifier = Modifier.fillMaxSize().alpha(previewAlpha),
             containerColor = previewBg,
             topBar = { AppTopBar(title = "全局设置", onBack = onBack) },
+            snackbarHost = { SnackbarHost(snackbarHostState) },
         ) { padding ->
         Column(
             modifier = Modifier
@@ -145,7 +192,7 @@ fun GlobalSettingsScreen(
                     checked = appearance.showWeekend,
                     onChange = { scope.launch { repository.updateAppearance(appearance.copy(showWeekend = it)) } },
                 )
-                SettingsSliderRow("课表下方增加留白", appearance.extraBottomSpace, 0..200, " dp") {
+                SettingsSliderRow("课表下方增加留白", appearance.extraBottomSpace, 0..200, " dp", step = 5) {
                     scope.launch { repository.updateAppearance(appearance.copy(extraBottomSpace = it)) }
                 }
                 AppSwitchRow(
@@ -173,7 +220,7 @@ fun GlobalSettingsScreen(
             AppSection("提醒") {
                 AppSwitchRow(
                     title = "上课提醒",
-                    subtitle = "课前通过系统通知提醒",
+                    subtitle = if (notificationUsable) "课前通过系统通知提醒" else "通知未开启，先在下方开启通知权限",
                     checked = appearance.classReminder,
                     onChange = { enabled ->
                         if (enabled && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
@@ -181,6 +228,12 @@ fun GlobalSettingsScreen(
                             android.content.pm.PackageManager.PERMISSION_GRANTED
                         ) {
                             permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                        } else if (enabled && !ClassReminders.notificationsEnabled(context)) {
+                            scope.launch {
+                                repository.updateAppearance(repository.timetable.value.appearance.copy(classReminder = false))
+                                ClassReminderScheduler.reschedule(context)
+                            }
+                            showNotifGuide = true
                         } else {
                             scope.launch {
                                 repository.updateAppearance(repository.timetable.value.appearance.copy(classReminder = enabled))
@@ -189,20 +242,34 @@ fun GlobalSettingsScreen(
                         }
                     },
                 )
-                SettingsChoiceRow(
-                    title = "提前多久提醒",
-                    options = listOf(5 to "5 分钟", 10 to "10 分钟", 15 to "15 分钟", 30 to "30 分钟"),
-                    selected = appearance.reminderMinutes,
-                    onSelect = { minutes ->
-                        scope.launch {
-                            repository.updateAppearance(repository.timetable.value.appearance.copy(reminderMinutes = minutes))
-                        }
-                    },
+                SettingsNavRow(
+                    title = "通知权限",
+                    subtitle = if (notificationUsable) "已开启，点此可前往系统通知设置" else "未开启，点此前往系统设置开启通知",
+                    value = if (notificationUsable) "已开启" else "未开启",
+                    onClick = { openNotificationSettings() },
                 )
+                AppSliderRow(
+                    title = "提前多久提醒",
+                    value = appearance.reminderMinutes,
+                    range = 0..120,
+                    suffix = " 分钟",
+                    step = 5,
+                ) { minutes ->
+                    scope.launch {
+                        repository.updateAppearance(repository.timetable.value.appearance.copy(reminderMinutes = minutes))
+                        ClassReminderScheduler.reschedule(context)
+                    }
+                }
                 SettingsNavRow(
                     title = "发送测试提醒",
-                    subtitle = "验证通知是否正常显示",
-                    onClick = { ClassReminders.postTest(context) },
+                    subtitle = "验证通知是否能正常弹出",
+                    onClick = {
+                        if (ClassReminders.postTest(context)) {
+                            scope.launch { snackbarHostState.showSnackbar("已发送测试提醒，请下拉通知栏查看") }
+                        } else {
+                            showNotifGuide = true
+                        }
+                    },
                 )
             }
 
@@ -230,4 +297,19 @@ fun GlobalSettingsScreen(
         }
         }
     }
+    if (showNotifGuide) {
+        AppConfirmDialog(
+            title = "通知没有开启",
+            message = "需要允许「课表助手」发送通知，才能收到上课提醒。请在系统设置里打开通知权限。",
+            confirmText = "去设置",
+            dismissText = "取消",
+            destructive = false,
+            onConfirm = {
+                showNotifGuide = false
+                openNotificationSettings()
+            },
+            onDismiss = { showNotifGuide = false },
+        )
+    }
+
 }
